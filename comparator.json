@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow435527.exists_dense_no_large_holeFree",
+    "Mathoverflow435527.exists_complete_bipartite_zarankiewicz",
+    "Mathoverflow435527.exists_large_epsDense_pair",
+    "Mathoverflow435527.exists_large_epsRegular_pair",
+    "Mathoverflow435527.fDense_and_fReg_phase_transition",
+    "Mathoverflow435527.polynomial_regime_critical_exponent",
+    "Mathoverflow435527.exists_dense_no_large_epsRegular_any_density",
+    "Mathoverflow435527.polylog_regime_unrestricted_superpolylog",
+    "Mathoverflow435527.mathoverflow_435527",
+    "Mathoverflow435527.mathoverflow_435527_density_preserving",
+    "Mathoverflow435527.globalEpsRegular_dichotomy"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

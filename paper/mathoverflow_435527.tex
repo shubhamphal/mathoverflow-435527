@@ -1,0 +1,1707 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amssymb,mathtools}
+\usepackage{array,booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.6in}
+\calclayout
+\emergencystretch=1.5em
+\raggedbottom
+
+\newcommand{\lu}{\char`\_\allowbreak}
+\newcommand{\leandecl}[1]{\texttt{#1}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\rad}{\mathrm{rad}}
+\newcommand{\sgn}{\mathrm{sgn}}
+\newcommand{\tbl}{\mathrm{tbl}}
+\newcommand{\fdense}{f_{\mathrm{dense}}}
+\newcommand{\freg}{f_{\mathrm{reg}}}
+\newcommand{\fany}{f_{\mathrm{any}}}
+\newcommand{\Prob}{\mathrm{Pr}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Size Thresholds for Regular Pairs in Bipartite Graphs]{Vertex-Dependent Size Thresholds and Phase Transitions\\for Regular Pairs in Bipartite Graphs}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05C35; Secondary 05C80, 05D40}
+\keywords{Szemer\'edi regularity lemma, regular pairs, bipartite graphs, holes in graphs, Zarankiewicz problem, Rademacher Fourier analysis, concentration of measure}
+
+\begin{document}
+
+\begin{abstract}
+Motivated by a question of Or Meir on vertex-dependent variants of
+Szemer\'edi's regularity lemma, we study the largest side length of an
+$\varepsilon$-regular pair $(X, Y)$ guaranteed to exist in every
+$(n, n)$-bipartite graph as a joint function of $n$ and
+$\varepsilon \in (0, 1/2)$. We resolve Meir's question in the negative in its
+strongest unrestricted form: there do not exist constants $\kappa > 0$,
+$A \ge 0$, $B \ge 0$, and $N_0 \ge 2$ such that every $(n, n)$-bipartite graph
+with $n \ge N_0$ contains an $\varepsilon$-regular pair $(X, Y)$ of arbitrary
+edge density $d_E(X, Y) \in [0, 1]$ satisfying
+$|X|, |Y| \ge \kappa n / ((1/\varepsilon)^A (\log n)^B)$. In the
+polylogarithmic regime $\varepsilon = (\log n)^{-K}$ (including Meir's
+motivating choice $K = 100$), we construct for every $K > 1/2$ a randomized
+majority-of-addressing family of $(n, n)$-bipartite graphs of edge density at
+least $1/2$ in which every $\varepsilon$-regular pair of arbitrary edge density
+has $\min(|X|, |Y|) < n \exp(-\eta / 2{,}000{,}000)$, where
+$\eta = \min((\log n)^{K - 1/2}, \sqrt{\log n / \log \log n})$. For
+density-retaining pairs and one-sided $(\varepsilon, d/2)$-dense pairs at
+ambient density $1/2$, we establish a sharp two-regime phase transition
+uniformly over all $n \ge 16$ and $\varepsilon \in (0, 1/2)$ between
+exponential decay $n \cdot 2^{-\Theta(1/\varepsilon)}$ and a Zarankiewicz
+plateau $\Theta(\log_2 n)$ across the critical curve
+$\varepsilon = \Theta(1 / \log_2 n)$, deduce the exact critical exponent
+$A_*(\alpha) = 1/\alpha$ for polynomial regularity $\varepsilon = n^{-\alpha}$
+($\alpha \in (0, 1)$), and determine the three-part threshold behavior of the
+global-witness variant $|A|, |B| \ge \varepsilon n$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+\subsection{Background and problem statement}\label{subsec:bg}
+Let $G$ be a bipartite graph with bipartition $(V_1, V_2)$,
+$|V_1| = |V_2| = n$, and edge set $E \subseteq V_1 \times V_2$. For nonempty
+subsets $X \subseteq V_1$ and $Y \subseteq V_2$, write
+$e_E(X, Y) = |(X \times Y) \cap E|$ for the number of edges between $X$ and
+$Y$,
+\[
+  d_E(X, Y) = \frac{e_E(X, Y)}{|X|\,|Y|}
+\]
+for the bipartite edge density, and $d(E) = d_E(V_1, V_2) = |E| / n^2$ for the
+overall density of $G$. Recall that a pair $(X, Y)$ of nonempty subsets is
+\emph{(relatively) $\varepsilon$-regular} in $E$ if
+\[
+  \bigl|d_E(A, B) - d_E(X, Y)\bigr| < \varepsilon
+\]
+for all nonempty subsets $A \subseteq X$ and $B \subseteq Y$ satisfying
+$|A| \ge \varepsilon |X|$ and $|B| \ge \varepsilon |Y|$.
+
+Szemer\'edi's regularity lemma~\cite{Sze78} guarantees that for every fixed
+$\varepsilon > 0$, every $(n, n)$-bipartite graph contains an
+$\varepsilon$-regular pair $(X, Y)$ with $|X|, |Y| \ge c(\varepsilon) n$, where
+$c(\varepsilon) > 0$ is independent of $n$ (and where $d_E(X, Y)$ can
+additionally be taken not much smaller than $d(E)$). By the lower bounds of
+Gowers~\cite{Gow97}, Moshkovitz and Shapira~\cite{MS16}, and Fox and
+Lov\'asz~\cite{FL17}, full regular partitions require $1/c(\varepsilon)$ to
+grow as a tower of twos of height $\Theta(\varepsilon^{-5})$; see also Conlon
+and Fox~\cite{CF12} for single regular pairs versus full partitions, Frieze and
+Kannan~\cite{FK99} and Alon, Fischer, and Newman~\cite{AFN07} for weak and
+bipartite regularity, Malliaris and Shelah~\cite{MS14} for polynomial bounds in
+stable graphs, and Csaba~\cite{Csa26} for single quasi-random pairs of size
+$n \cdot 2^{-O(\varepsilon^{-10})}$ in dense degree-regular graphs. For a
+single pair with constant $\varepsilon$, Peng, R\"odl, and
+Ruci\'nski~\cite{PRR02} showed that if one relaxes two-sided additive
+regularity to one-sided $(\varepsilon, \sigma)$-density (requiring
+$d_E(A, B) \ge \sigma$ whenever $|A| \ge \varepsilon |X|$ and
+$|B| \ge \varepsilon |Y|$), then the optimal fraction $c(\varepsilon)$ is
+singly exponential in $1/\varepsilon$ as $n \to \infty$.
+
+On November 29, 2022, Or Meir~\cite{Mei22} asked whether the super-polynomial
+dependence on $1/\varepsilon$ in finding a \emph{single} large
+$\varepsilon$-regular pair can be traded against a polylogarithmic loss in the
+number of vertices $n$: specifically, whether every $(n, n)$-bipartite graph
+contains an $\varepsilon$-regular pair $(X, Y)$ (preferably with $d_E(X, Y)$
+not much smaller than $d(E)$) satisfying
+\[
+  |X|, |Y| \ge \frac{\kappa n}{(1/\varepsilon)^A (\log n)^B}
+\]
+for universal constants $\kappa > 0$ and $A, B \ge 0$. As Meir observed
+in~\cite{Mei22}, such a bound would remain nontrivial across the sub-constant
+scales $\varepsilon = (\log n)^{-100}$ and (for small exponents $\alpha > 0$)
+$\varepsilon = n^{-\alpha}$, where any $n$-independent bound of tower or even
+singly exponential type in $1/\varepsilon$ falls below a single vertex. Note
+also that in any bipartite graph one obtains a $0$-regular pair of size
+$\Theta(\log n)$ (either complete or empty) by the
+K\H{o}v\'ari--S\'os--Tur\'an / Zarankiewicz double-counting
+argument~\cite{KST54}, whereas Meir's bound seeks side length
+$n / (\mathrm{poly}(1/\varepsilon)\,\mathrm{poly}(\log n)) = n^{1 - o(1)}$ in
+the polylogarithmic regime.
+
+\subsection{Extremal functions and regularity notions}\label{subsec:defs}
+To treat all variants of Meir's question simultaneously, fix $n \ge 1$,
+$\varepsilon > 0$, $\sigma \in \R$, and $d \in (0, 1]$, with
+$V_1 = V_2 = \{0, 1, \dots, n - 1\}$.
+\begin{itemize}
+\item A pair $(X, Y)$ of nonempty subsets is \emph{$(\varepsilon, \sigma)$-dense}
+  in $E$ if $d_E(A, B) \ge \sigma$ for all nonempty $A \subseteq X$ and
+  $B \subseteq Y$ with $|A| \ge \varepsilon |X|$ and $|B| \ge \varepsilon |Y|$.
+\item A pair $(X, Y)$ has an \emph{$\varepsilon$-hole} in $E$ if there exist
+  nonempty $A \subseteq X$ and $B \subseteq Y$ with $|A| \ge \varepsilon |X|$,
+  $|B| \ge \varepsilon |Y|$, and $e_E(A, B) = 0$; it is
+  \emph{$\varepsilon$-hole-free} if $X, Y$ are nonempty and $(X, Y)$ has no
+  $\varepsilon$-hole.
+\item A pair $(X, Y)$ of nonempty subsets is \emph{globally
+  $\varepsilon$-regular} in $E$ if $|d_E(A, B) - d_E(X, Y)| < \varepsilon$ for
+  all nonempty $A \subseteq X$ and $B \subseteq Y$ satisfying
+  $|A| \ge \varepsilon n$ and $|B| \ge \varepsilon n$.
+\end{itemize}
+
+Define the three extremal size thresholds over all $(n, n)$-bipartite graphs
+$E$ with $d(E) \ge d$:
+\begin{align*}
+  \fdense(n, \varepsilon, d) &= \min_{d(E) \ge d}\;\max\bigl\{\min(|X|, |Y|) :
+    (X, Y) \text{ is } (\varepsilon, d/2)\text{-dense in } E\bigr\}, \\
+  \freg(n, \varepsilon, d) &= \min_{d(E) \ge d}\;\max\bigl\{\min(|X|, |Y|) :
+    (X, Y) \text{ is } \varepsilon\text{-regular in } E,\;
+    d_E(X, Y) \ge d/2\bigr\}, \\
+  \fany(n, \varepsilon, d) &= \min_{d(E) \ge d}\;\max\bigl\{\min(|X|, |Y|) :
+    (X, Y) \text{ is } \varepsilon\text{-regular in } E\bigr\}.
+\end{align*}
+Equivalently, $\fdense(n, \varepsilon, d)$ is the largest integer $m \le n$
+such that every $E$ with $d(E) \ge d$ contains an $(\varepsilon, d/2)$-dense
+pair with $|X|, |Y| \ge m$, and similarly for $\freg$ and $\fany$. Every
+complete pair is both $\varepsilon$-regular (for $\varepsilon > 0$) and
+$(\varepsilon, d/2)$-dense (for $d \le 2$), and whenever
+$0 < \varepsilon \le d/4$, every $\varepsilon$-regular pair $(X, Y)$ with
+$d_E(X, Y) \ge d/2$ is $(\varepsilon, d/4)$-dense and
+$\varepsilon$-hole-free. Moreover, all three thresholds are nondecreasing in
+$\varepsilon > 0$. In particular,
+\[
+  1 \le \freg(n, \varepsilon, d) \le \fany(n, \varepsilon, d) \le n,
+\]
+and for $\varepsilon \le d/2$, any upper bound on the maximum size of an
+$\varepsilon$-hole-free pair simultaneously bounds $\fdense(n, \varepsilon, d)$
+and $\freg(n, \varepsilon, d)$. By contrast, an $\varepsilon$-hole-free upper
+bound gives no control over $\fany(n, \varepsilon, d)$, since a graph without
+large $\varepsilon$-hole-free pairs may still contain large empty pairs with
+$d_E(X, Y) = 0$, which are $0$-regular and hence $\varepsilon$-regular for
+every $\varepsilon > 0$.
+
+\subsection{Main results}\label{subsec:main}
+Our first theorem resolves Meir's question~\cite{Mei22} in the negative, both
+without any density restriction on $(X, Y)$ and with arbitrary multiplicative
+density retention $d_E(X, Y) \ge c\,d(E)$. Throughout, $\log$ denotes the
+natural logarithm and $\log_2 x = (\log x) / (\log 2)$.
+
+\begin{theorem}[Strong negative resolution]\label{thm:main}
+There do not exist constants $\kappa > 0$, $A \ge 0$, $B \ge 0$, and
+$N_0 \ge 2$ such that for every integer $n \ge N_0$, every real
+$\varepsilon \in (0, 1/2)$, and every $(n, n)$-bipartite graph $E$, there
+exists an $\varepsilon$-regular pair $(X, Y)$ (with unrestricted edge density
+$d_E(X, Y) \in [0, 1]$) satisfying
+\[
+  |X| \ge \frac{\kappa n}{(1/\varepsilon)^A (\log n)^B}
+  \qquad\text{and}\qquad
+  |Y| \ge \frac{\kappa n}{(1/\varepsilon)^A (\log n)^B}.
+\]
+Consequently, for no $c > 0$, $\kappa > 0$, $A \ge 0$, $B \ge 0$, and
+$N_0 \ge 2$ can one additionally require $d_E(X, Y) \ge c\,d(E)$.
+\end{theorem}
+
+Theorem~\ref{thm:main} follows immediately (at $\varepsilon = (\log n)^{-100}$)
+from a quantitative analysis of $\fdense$, $\freg$, and $\fany$ across the
+$(n, \varepsilon)$-plane. We begin with the hole-free and density-retaining
+thresholds, obtaining matching upper and lower bounds in both regimes and along
+the critical transition curve.
+
+\begin{theorem}[Uniform bounds and two-regime phase transition]\label{thm:phase}
+The following assertions hold.
+\begin{enumerate}
+\item \emph{(Product-intersection-mask upper bound.)} For every integer
+  $n \ge 4$ and every real $\varepsilon \in (0, 1/2)$, there exists an
+  $(n, n)$-bipartite graph $E$ with $d(E) \ge 1/2$ in which every
+  $\varepsilon$-hole-free pair $(X, Y)$---and hence every
+  $(\varepsilon, \sigma)$-dense pair for any $\sigma > 0$, as well as every
+  $\varepsilon$-regular pair with $d_E(X, Y) \ge \varepsilon$---satisfies
+  \[
+    \min(|X|, |Y|) \le \max\Bigl(
+      \bigl\lfloor 6 n \cdot 2^{-1/(2500\varepsilon)} \bigr\rfloor,\;
+      \bigl\lceil 5620 \log_2 n \bigr\rceil\Bigr).
+  \]
+\item \emph{(Zarankiewicz, one-sided, and two-sided lower bounds.)} Let
+  $n \ge 2$, let $d \in (0, 1]$, and let $E$ be an $(n, n)$-bipartite graph
+  with $d(E) \ge d$, and set
+  $m_Z = \lfloor \log_2 n / (2 \log_2(2/d)) \rfloor$.
+  \begin{enumerate}
+  \item There exists a complete bipartite pair $(X, Y)$ in $E$
+    ($d_E(X, Y) = 1$) with $|X| = |Y| = \max(1, m_Z) \le n$.
+  \item For every $\varepsilon \in (0, 1/2)$, writing $d_b = \min(d, 1/2)$,
+    there exists an $(\varepsilon, d/2)$-dense pair $(X, Y)$ with
+    $|X| = |Y| \ge \max\bigl(\lfloor \tfrac{1}{2} n d_b^{400/\varepsilon}
+    \rfloor, m_Z\bigr)$, with exponent $400/\varepsilon$ sharpened to
+    $100/\varepsilon$ whenever $\varepsilon \le 1/8$ (and $d_b = d$ whenever
+    $d \le 1/2$).
+  \item For every $\varepsilon \in (0, 1/2)$, there exists a two-sided
+    $\varepsilon$-regular pair $(X, Y)$ with
+    $d_E(X, Y) \ge d - \varepsilon/2$ and
+    $|X| = |Y| \ge \max\bigl(\lfloor \tfrac{1}{2} n \cdot
+    2^{-20{,}000/\varepsilon^2} \rfloor, m_Z\bigr)$, with exponent
+    $-1201/\varepsilon^2$ whenever $\varepsilon \le 1/8$.
+  \end{enumerate}
+\item \emph{(Two-regime phase transition and sub-logarithmic collapse at
+  $d = 1/2$.)} For every integer $n \ge 16$:
+  \begin{enumerate}
+  \item For all $\varepsilon \in (0, 1/2)$,
+    \begin{align*}
+      \max\Bigl(\bigl\lfloor \tfrac{1}{2} n \cdot 2^{-400/\varepsilon}
+        \bigr\rfloor,\; \bigl\lfloor \tfrac{1}{4} \log_2 n \bigr\rfloor\Bigr)
+      &\le \fdense(n, \varepsilon, 1/2) \\
+      &\le \max\Bigl(\bigl\lfloor 6 n \cdot 2^{-1/(2500\varepsilon)}
+        \bigr\rfloor,\; \bigl\lceil 5620 \log_2 n \bigr\rceil\Bigr).
+    \end{align*}
+  \item For all $0 < \varepsilon \le 1 / (2500 \log_2 n)$, both
+    $\freg(n, \varepsilon, 1/2)$ and $\fdense(n, \varepsilon, 1/2)$ lie in
+    $\bigl[\lfloor \tfrac{1}{4} \log_2 n \rfloor,
+    \lceil 5620 \log_2 n \rceil\bigr]$.
+  \item Along the critical curve $\varepsilon = \gamma / \log_2 n$ with
+    $0 < \gamma < \tfrac{1}{2} \log_2 n$,
+    \[
+      \bigl\lfloor \tfrac{1}{2} n^{1 - 400/\gamma} \bigr\rfloor
+      \le \fdense(n, \varepsilon, 1/2)
+      \le \max\Bigl(\bigl\lfloor 6 n^{1 - 1/(2500\gamma)} \bigr\rfloor,\;
+        \bigl\lceil 5620 \log_2 n \bigr\rceil\Bigr).
+    \]
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:phase}(3) pins down the exact critical exponent
+$A_*(\alpha) = 1/\alpha$ in the polynomial regularity regime
+$\varepsilon = n^{-\alpha}$ also discussed by Meir~\cite{Mei22}. At
+$\varepsilon = n^{-0.01}$ ($\alpha = 1/100$), every exponent $A < 100$ fails
+for density-retaining regular pairs (the maximum size collapses to
+$\Theta(\log_2 n)$), whereas every exponent $A > 100$ holds because
+$n / ((1/\varepsilon)^A (\log n)^B) = n^{1 - \alpha A} (\log n)^{-B} \to 0$.
+
+\begin{theorem}[Critical exponent in the polynomial regime]\label{thm:poly}
+Fix $\alpha \in (0, 1)$ and set $\varepsilon(n) = n^{-\alpha}$.
+\begin{enumerate}
+\item \emph{(Sub-critical failure.)} For every $A < 1/\alpha$, $B \in \R$,
+  $c > 0$, and $\kappa > 0$, there exists $N_1 \ge 16$ such that for every
+  $n \ge N_1$, we have $0 < \varepsilon(n) < 1/2$ and there exists an
+  $(n, n)$-bipartite graph $E$ with $d(E) \ge 1/2$ in which every
+  $\varepsilon(n)$-regular pair $(X, Y)$ satisfying
+  $d_E(X, Y) \ge c\,d(E)$ has
+  $\min(|X|, |Y|) < \kappa n / ((1/\varepsilon(n))^A (\log n)^B)$.
+\item \emph{(Super-critical validity.)} For every $A > 1/\alpha$, $B \in \R$,
+  $c \in (0, 1]$, and $\kappa > 0$, there exists $N_2 \ge 16$ such that for
+  every $n \ge N_2$, we have $0 < \varepsilon(n) < 1/2$ and every nonempty
+  $(n, n)$-bipartite graph $E$ contains an $\varepsilon(n)$-regular pair
+  $(X, Y)$ with $d_E(X, Y) \ge c\,d(E)$ and
+  $|X|, |Y| \ge \kappa n / ((1/\varepsilon(n))^A (\log n)^B)$.
+\end{enumerate}
+\end{theorem}
+
+We next turn to the unrestricted threshold $\fany(n, \varepsilon, 1/2)$, where
+$(X, Y)$ may have arbitrary edge density $d_E(X, Y) \in [0, 1]$ (including
+values near $0$ or $1$). Here the product-intersection graph of
+Theorem~\ref{thm:phase}(1) breaks down: fixing the first coordinate to a common
+symbol produces an empty $0$-regular pair of size
+$\lceil n/k \rceil = \Theta(\varepsilon n)$, matching Meir's target with
+$A = 1$ and $B = 0$. To eliminate all large $\varepsilon$-regular pairs
+regardless of density, we introduce a \emph{majority-of-addressing} graph
+family $G_{\mathrm{MAJ}}(n, k, L)$ and analyze it via level-$1$ Fourier
+correlation of odd majority, Pinsker's Kullback--Leibler collision inequality,
+empirical $k$-tuple second-moment sampling, a quartic Rademacher first-moment
+lower bound, and McDiarmid's bounded-differences inequality.
+
+\begin{theorem}[Majority-of-addressing density-free obstruction]\label{thm:maj}
+The following assertions hold.
+\begin{enumerate}
+\item \emph{(Finite-$n$ density-free obstruction.)} Let $n, k, L$ be integers
+  with $L \ge 3$ odd, $k \ge 2$, and $k^L \le n$, and let $\varepsilon > 0$
+  and $M \ge 1$ satisfy
+  \[
+    k \varepsilon \le \frac{1}{64 \sqrt{L}}, \qquad
+    \varepsilon \sqrt{L} \le \frac{1}{128},
+  \]
+  \[
+    k \ge 20{,}000 \log(2 e M), \qquad
+    L \ge 20{,}000 \bigl(\log(2 e M)\bigr)^2, \qquad
+    k \log n + 1 \le \frac{n}{2 M}.
+  \]
+  Then there exists an $(n, n)$-bipartite graph $E$ with $d(E) \ge 1/2$ in
+  which every $\varepsilon$-regular pair $(X, Y)$ of arbitrary edge density
+  $d_E(X, Y) \in [0, 1]$ satisfies $\min(|X|, |Y|) < n / M$.
+\item \emph{(Unrestricted polylogarithmic obstruction for all $K > 1/2$.)} For
+  every real exponent $K > 1/2$:
+  \begin{enumerate}
+  \item There exists $N_1 \ge 16$ such that for all $n \ge N_1$, setting
+    $\varepsilon = (\log n)^{-K}$ and
+    \[
+      \eta = \min\Bigl((\log n)^{K - 1/2},\;
+        \sqrt{\frac{\log n}{\log \log n}}\Bigr),
+    \]
+    we have $0 < \varepsilon < 1/2$ and there exists an $(n, n)$-bipartite
+    graph $E$ with $d(E) \ge 1/2$ having no $\varepsilon$-regular pair $(X, Y)$
+    with $\min(|X|, |Y|) \ge n \exp(-\eta / 2{,}000{,}000)$; in particular,
+    $\fany(n, \varepsilon, 1/2) \le n \exp(-\eta / 2{,}000{,}000)$.
+  \item For every $\kappa > 0$, $A \ge 0$, and $B \ge 0$, there exists
+    $N_2 \ge 16$ such that for all $n \ge N_2$, setting
+    $\varepsilon = (\log n)^{-K}$, we have $0 < \varepsilon < 1/2$ and there
+    exists an $(n, n)$-bipartite graph $E$ with $d(E) \ge 1/2$ in which every
+    $\varepsilon$-regular pair $(X, Y)$ of arbitrary density satisfies
+    $\min(|X|, |Y|) < \kappa n / ((1/\varepsilon)^A (\log n)^B)$.
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+For $1/2 < K < 1$, the minimum defining $\eta$ in Theorem~\ref{thm:maj}(2) is
+$(\log n)^{K - 1/2}$, giving stretched-exponential polylogarithmic loss
+$n \exp(-c (\log n)^{K - 1/2})$. For every $K \ge 1$ (including $K = 1$ and
+Meir's $K = 100$), the minimum is $\sqrt{\log n / \log \log n}$, giving
+$n \exp(-c \sqrt{\log n / \log \log n}) = o\bigl(n / (\log n)^C\bigr)$ for
+every $C > 0$, and the same upper bound transfers immediately to
+$\varepsilon = n^{-\alpha}$ ($\alpha \in (0, 1)$) by monotonicity of $\fany$
+since $n^{-\alpha} \le (\log n)^{-1}$ for large $n$.
+
+Finally, Meir's literal formulation~\cite{Mei22} can also be read with the
+\emph{global} witness threshold $|A|, |B| \ge \varepsilon n$ in place of
+$|A| \ge \varepsilon |X|$, $|B| \ge \varepsilon |Y|$. Our fifth theorem shows
+that under global $\varepsilon$-regularity, size $\Theta(\varepsilon n)$ is
+attained vacuously, whereas exceeding the vacuous threshold $\varepsilon n$ by
+more than $O(\log_2(1/\varepsilon))$ fails under density retention and
+exceeding it by $(\log n)^{1/2 + \delta}$ fails even without density retention.
+
+\begin{theorem}[Complete dichotomy for global regularity]\label{thm:global}
+The following assertions hold.
+\begin{enumerate}
+\item \emph{(Vacuous linear lower bound.)} For every $n \ge 2$ and
+  $\varepsilon \in (1/n, 1]$, every $(n, n)$-bipartite graph $E$ admits a
+  globally $\varepsilon$-regular pair $(X, Y)$ with
+  $|X| = |Y| = \lceil \varepsilon n \rceil - 1$ (in particular
+  $|X| = |Y| \ge \tfrac{1}{2} \varepsilon n$) and $d_E(X, Y) \ge d(E)$.
+\item \emph{(Density-retaining ceiling.)} For every $n \ge 4$ and
+  $\varepsilon \in (0, 1/400]$ satisfying $5620 \log_2 n \le \varepsilon n$,
+  there exists an $(n, n)$-bipartite graph $E$ with $d(E) \ge 1/2$ in which
+  every globally $\varepsilon$-regular pair $(X, Y)$ with
+  $d_E(X, Y) \ge \varepsilon$ satisfies
+  $\min(|X|, |Y|) \le 2500 \varepsilon n \log_2(6/\varepsilon)$.
+\item \emph{(Density-free ceiling above the vacuous scale.)} For every
+  $K > 1/2$ and every $\delta \in (0, K - 1/2)$, there exists $N_3 \ge 16$
+  such that for all $n \ge N_3$, setting $\varepsilon = (\log n)^{-K}$, there
+  exists an $(n, n)$-bipartite graph $E$ with $d(E) \ge 1/2$ in which every
+  globally $\varepsilon$-regular pair $(X, Y)$ of arbitrary edge density
+  satisfies $\min(|X|, |Y|) < \varepsilon n (\log n)^{1/2 + \delta}$ (which is
+  $o(n)$ since $K - 1/2 - \delta > 0$).
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:regimes} summarizes the resulting bounds across regimes of
+$\varepsilon(n)$ at ambient density $d = 1/2$ (with $c = 1/2{,}000{,}000$ in
+the last column and $c_1 = 1/2500$ in the third column).
+
+\begin{table}[ht]
+\centering
+\caption{Asymptotic regimes of $\fdense$, $\freg$, and $\fany$ at density
+$d = 1/2$ ($n$ large).}\label{tab:regimes}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Regime of $\varepsilon(n)$ & $\fdense(n, \varepsilon, 1/2)$ &
+$\freg(n, \varepsilon, 1/2)$ & $\fany(n, \varepsilon, 1/2)$ \\
+\midrule
+Fixed $\varepsilon \in (0, 1/8]$ &
+  $n \cdot 2^{-\Theta(1/\varepsilon)}$ &
+  $[n 2^{-O(1/\varepsilon^2)},\, 6 n 2^{-c_1/\varepsilon}]$ &
+  $\Theta_\varepsilon(n)$ \\
+$\gamma / \log_2 n$, $\gamma > 400$ &
+  $n^{1 - \Theta(1/\gamma)}$ &
+  $[\lfloor \frac{1}{4}\log_2 n \rfloor,\, 6 n^{1 - c_1/\gamma}]$ &
+  $O(n)$ \\
+$(\log n)^{-K}$, $K \in (\frac{1}{2}, 1)$ &
+  $n \cdot 2^{-\Theta((\log n)^K)}$ &
+  $O(n \cdot 2^{-c_1 (\log n)^K})$ &
+  $\le n e^{-c (\log n)^{K - 1/2}}$ \\
+$(\log n)^{-K}$, $K > 1$ &
+  $\Theta(\log_2 n)$ &
+  $\Theta(\log_2 n)$ &
+  $\le n e^{-c \sqrt{\log n / \log\log n}}$ \\
+$n^{-\alpha}$, $\alpha \in (0, 1)$ &
+  $\Theta(\log_2 n)$ &
+  $\Theta(\log_2 n)$ ($A_* = 1/\alpha$) &
+  $\le n e^{-c \sqrt{\log n / \log\log n}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Attribution and comparison with Peng--R\"odl--Ruci\'nski}\label{subsec:prr}
+Our density-retaining analysis in Sections~\ref{sec:upper}
+and~\ref{sec:lower} builds directly on two foundational ideas of Peng, R\"odl,
+and Ruci\'nski~\cite{PRR02}: the frequent-coordinate AM--GM estimate for random
+product-intersection graphs $G(k, t)$ (\cite{PRR02}, Theorem~1.3 and Lemma~3.1)
+and the iterative diagonal-peeling density-increment scheme (\cite{PRR02},
+Theorem~1.1). We record precisely what already follows from invoking the
+statements of~\cite{PRR02} as a black box and what requires new constructions
+and arguments.
+
+\begin{remark}[Scope and limitations of \cite{PRR02}, Theorem~1.5]\label{rem:prr}
+Theorem~1.5 of~\cite{PRR02} states that for all sufficiently small $d \le d_0$,
+small $\varepsilon' > 0$, and $n \ge (1/d)^{1/(12\varepsilon')}$, there exists
+a graph of density roughly $d$ in which every $(\varepsilon', d/2)$-dense pair
+has size at most $4 n d^{c_0/\varepsilon'}$. Given $\varepsilon = (\log n)^{-K}$
+with $K > 1/2$, choosing an intermediate parameter
+$\varepsilon' = (\log n)^{-1/2} \ge \varepsilon$ ensures
+$(1/d)^{1/(12\varepsilon')} = \exp(O(\sqrt{\log n})) \le n$ while
+$d^{c_0/\varepsilon'} = \exp(-\Omega(\sqrt{\log n}))$, so monotonicity of the
+witness threshold $|A| \ge \varepsilon' |X| \ge \varepsilon |X|$ yields a
+qualitative disproof of the \emph{density-retaining} form of Meir's question at
+small fixed density $d \le d_0$. That substitution stops short in three
+respects:
+\begin{enumerate}
+\item Because \cite{PRR02}, Theorem~1.5 requires
+  $n \ge (1/d)^{1/(12\varepsilon')}$, the smallest admissible $\varepsilon'$ is
+  $\Theta(1 / \log n)$, where $4 n d^{c_0/\varepsilon'}$ stops at a polynomial
+  $n^{1 - O(c_0)}$; thus it neither reaches the sub-logarithmic plateau
+  $\Theta(\log_2 n)$ of Theorem~\ref{thm:phase}(1, 3) nor refutes Meir's bound
+  at $\varepsilon = n^{-0.01}$ for any $A \ge 1$ (whereas
+  Theorem~\ref{thm:poly} refutes every $A < 100$). In addition, our coupled
+  product-intersection-mask ensemble $G_{\mathrm{PIM}}(n, k, t)$ operates
+  directly at high edge density $d(E) \ge 1/2$ uniformly for all $n \ge 4$ and
+  all $\varepsilon \in (0, 1/2)$, bridging the medium-scale regime
+  $4/\varepsilon < m \le n$ and the small-scale regime
+  $\Theta(\log_2 n) \le m \le 4/\varepsilon$ via an independent ternary mask
+  $\eta : V_1 \times V_2 \to \Z/3\Z$.
+\item More fundamentally, the product-intersection graph $G(k, t)$---with or
+  without an independent constant-rate mask---cannot disprove the
+  \emph{unrestricted} question (Theorem~\ref{thm:main}) at all. In a typical
+  realization of $G(k, t)$ with $n \gg k \log k$, every coordinate-$1$ fiber
+  $X_a = \{i : u_i(1) = a\}$ and $Y_a = \{j : v_j(1) = a\}$ ($a \in [k]$) has
+  size $(1 + o(1)) n/k$ while $e_E(X_a, Y_a) = 0$, giving an empty $0$-regular
+  pair of size $\Theta(\varepsilon n)$ (and deterministically $\lceil n/k \rceil$
+  on symmetric assignments $u = v$). Our majority-of-addressing family
+  $G_{\mathrm{MAJ}}(n, k, L)$ in Section~\ref{sec:maj} overcomes this barrier:
+  every pair $(X, Y)$ of size at least $n/M$, whether $d_E(X, Y)$ is near $0$,
+  $1/2$, or $1$, is forced by the antisymmetric level-$1$ Fourier identity of
+  odd majority to exhibit a density deviation of at least $\varepsilon$ on a
+  canonical coordinate-sign subpair.
+\item On the lower-bound side, extending the diagonal-peeling method
+  of~\cite{PRR02} to a two-sided signed peeling step (tracking both positive
+  and negative $\varepsilon/2$ deviations and pairing lower off-diagonal cuts
+  with quadrant complementation) gives the explicit uniform
+  $2^{-O(1/\varepsilon^2)}$ bound of Theorem~\ref{thm:phase}(2c) for two-sided
+  $\varepsilon$-regular pairs without constructing a full Szemer\'edi partition.
+\end{enumerate}
+\end{remark}
+
+\subsection{Organization of the paper}\label{subsec:org}
+Section~\ref{sec:prelim} establishes the self-contained probabilistic,
+information-theoretic, and Fourier-analytic preliminaries: binomial and
+frequent-coordinate AM--GM estimates, block-$4$ Chernoff bounds, a rational
+Pinsker inequality and Kullback--Leibler marginal collision bound, a quartic
+Rademacher first-moment bound, and McDiarmid's bounded-differences inequality.
+Section~\ref{sec:upper} introduces the product-intersection-mask ensemble
+$G_{\mathrm{PIM}}(n, k, t)$ and proves Theorem~\ref{thm:phase}(1).
+Section~\ref{sec:lower} proves the Zarankiewicz lower bound, the one-sided and
+two-sided diagonal-peeling lemmas, Theorem~\ref{thm:phase}(2, 3), and
+Theorem~\ref{thm:poly}. Section~\ref{sec:maj} analyzes the
+majority-of-addressing ensemble $G_{\mathrm{MAJ}}(n, k, L)$ and proves
+Theorems~\ref{thm:maj} and~\ref{thm:main}. Section~\ref{sec:global} proves
+Theorem~\ref{thm:global}, and Section~\ref{sec:lean} documents the Lean~4
+formalization.
+
+\section{Analytic, information-theoretic, and probabilistic preliminaries}\label{sec:prelim}
+
+All probability spaces below are finite and uniform, so every probabilistic
+inequality reduces to a finite-sum estimate. We also use elementary
+sub-polynomial domination: for any $D, C \in \R$, setting
+$m = \max(1, \lceil C \rceil)$ and $K_0 = \max(1, D)$, the bound
+$\log(n^{1/(2m)}) \le n^{1/(2m)} - 1$ yields $\log n \le 2 m n^{1/(2m)}$ and
+hence $D (\log n)^C \le n$ for all
+$n \ge \max\bigl(4, \lceil (2 m K_0)^{2 m} \rceil\bigr)$. Elementary Taylor
+bounds for $\exp$ give $2.7 < e < 2.72$ and $0.69 < \log 2 < 0.6932$.
+
+\subsection{Binomial and frequent-coordinate tail bounds}\label{subsec:binom}
+
+\begin{lemma}[Binomial upper bound]\label{lem:binom}
+For all integers $n \ge 0$ and $m \ge 1$, $\binom{n}{m} \le (e n / m)^m$.
+\end{lemma}
+
+\begin{proof}
+If $m > n$, then $\binom{n}{m} = 0$. If $1 \le m \le n$, then
+$\binom{n}{m} m! = n(n - 1)\cdots(n - m + 1) \le n^m$, while
+$m^m / m! \le \sum_{j = 0}^m m^j / j! \le e^m$, giving
+$\binom{n}{m} \le (n^m / m^m) e^m = (e n / m)^m$.
+\end{proof}
+
+\begin{lemma}[Frequent-coordinate AM--GM tail bound; cf.\ \cite{PRR02}, Lemma~3.1]\label{lem:amgm}
+Let $t, k \ge 1$ and let $F_1, \dots, F_t \subseteq [k]$ satisfy
+$2 \sum_{s = 1}^t |F_s| \le k t$. For a uniformly random tuple $u \in [k]^t$,
+the number of outcomes satisfying $|\{s \in [t] : u_s \notin F_s\}| \le t/8$ is
+at most $k^t \cdot 2^{-t/7}$.
+\end{lemma}
+
+\begin{proof}
+Partition by the set $R = \{s \in [t] : u_s \notin F_s\}$, which ranges over
+all subsets of $[t]$ of size $r = |R| \le \lfloor t/8 \rfloor$. For fixed $R$,
+the complement $R^c = [t] \setminus R$ has size $t - r \ge 7 t / 8$ and obeys
+$\sum_{s \in R^c} |F_s| \le \sum_{s = 1}^t |F_s| \le k t / 2$. By the
+arithmetic--geometric mean inequality (deduced directly from
+$\log x \le x - 1$),
+\[
+  \prod_{s \in R^c} |F_s|
+  \le \left(\frac{\sum_{s \in R^c} |F_s|}{t - r}\right)^{t - r}
+  \le \left(\frac{k t / 2}{7 t / 8}\right)^{t - r}
+  = k^{t - r} \left(\frac{4}{7}\right)^{t - r}
+  \le k^{t - r} \left(\frac{4}{7}\right)^{7 t / 8},
+\]
+so at most $k^r \prod_{s \in R^c} |F_s| \le k^t (4/7)^{7 t / 8}$ tuples yield
+$R$. Since $7 \ge 1$ and $r \le t/8$,
+\[
+  \sum_{r \le t/8} \binom{t}{r}
+  \le 7^{t/8} \sum_{r = 0}^t \binom{t}{r} 7^{-r}
+  = 7^{t/8} \left(\frac{8}{7}\right)^t.
+\]
+Multiplying the two bounds gives a total fraction at most
+\[
+  7^{t/8} \left(\frac{8}{7}\right)^t \left(\frac{4}{7}\right)^{7 t / 8}
+  = \left(\frac{2^{38}}{49^7}\right)^{t/8}.
+\]
+Raising $(2^{38} / 49^7)^{1/8}$ and $2^{-1/7}$ to the $56$th power compares
+$2^{38 \cdot 7 + 8} = 2^{274}$ against $49^{49}$: since
+$6 \cdot 2^{39} = 3{,}298{,}534{,}883{,}328 < 3{,}391{,}115{,}364{,}245 =
+5 \cdot 49^7$ (so $2^{39} < \frac{5}{6} \cdot 49^7$) and
+$(5/6)^7 \cdot 2 = 156{,}250 / 279{,}936 < 1$, we obtain
+$2^{274} = (2^{39})^7 \cdot 2 < ((5/6)^7 \cdot 2) \cdot 49^{49} < 49^{49}$.
+Hence the bad fraction is at most $2^{-t/7}$.
+\end{proof}
+
+\begin{lemma}[Block-$4$ ternary mask Chernoff bound]\label{lem:mask}
+Let $I$ be a finite index set, and choose $\omega : I \to (\Z/3\Z)^4$ uniformly
+at random. Writing $H(\omega) = |\{i \in I : \omega_i = (0, 0, 0, 0)\}|$, the
+fraction of outcomes satisfying $162 H(\omega) < |I|$ is at most
+$\exp(-|I| / 648)$.
+\end{lemma}
+
+\begin{proof}
+Each block $\omega_i$ takes $3^4 = 81$ values independently, with
+$\omega_i = (0, 0, 0, 0)$ of probability $1/81$. Averaging
+$(1/2)^{H(\omega)} = \prod_{i \in I} (1/2)^{\ind[\omega_i = 0]}$ over all
+$81^{|I|}$ outcomes yields $(1 - \frac{1}{81} + \frac{1}{162})^{|I|} =
+(161/162)^{|I|}$. Whenever $H(\omega) < |I|/162$, we have
+$(1/2)^{H(\omega)} \ge (1/2)^{|I|/162}$, so Markov's inequality bounds the bad
+fraction by
+\[
+  \bigl(2^{1/162} \cdot \tfrac{161}{162}\bigr)^{|I|}
+  = \exp\Bigl(|I| \bigl(\tfrac{\log 2}{162}
+    + \log(1 - \tfrac{1}{162})\bigr)\Bigr).
+\]
+Since $\log(1 - 1/162) \le -1/162$ and $\log 2 < 0.6932 \le 3/4$, the exponent
+per coordinate is at most $(\frac{3}{4} - 1)/162 = -1/648$.
+\end{proof}
+
+\subsection{Pinsker's inequality and marginal collision control}\label{subsec:pinsker}
+To control the $\ell_2^2$ collision weight of the coordinate marginals of an
+arbitrary large subset $Y \subseteq [n]$ under an equitable base-$k$ encoding,
+we combine a rational scalar Pinsker inequality with subadditivity of Shannon
+entropy.
+
+\begin{lemma}[Scalar Pinsker and Kullback--Leibler collision bound]\label{lem:pinsker}
+The following inequalities hold.
+\begin{enumerate}
+\item For every real $t \ge 0$ (with $0 \log 0 = 0$),
+  \[
+    t \log t - t + 1 \ge \frac{3 (t - 1)^2}{2 t + 4}.
+  \]
+\item For every probability distribution $(p_1, \dots, p_k)$ on $[k]$
+  ($k \ge 1$, $p_a \ge 0$, $\sum_{a = 1}^k p_a = 1$),
+  \[
+    \sum_{a = 1}^k p_a^2 \le \frac{1}{k} + 2 \sum_{a = 1}^k p_a \log(k p_a).
+  \]
+\item Let $k \ge 1$, $L \ge 0$, let $Y$ be a finite nonempty set, and let
+  $w : Y \to [k]^L$ satisfy $|\{j \in Y : w(j) = z\}| \le B$ with $B > 0$ for
+  every $z \in [k]^L$. Setting
+  $p_{\ell, a} = |\{j \in Y : w(j)_\ell = a\}| / |Y|$ for $\ell \in [L]$ and
+  $a \in [k]$, we have
+  \[
+    \sum_{\ell = 1}^L \sum_{a = 1}^k p_{\ell, a}^2
+    \le \frac{L}{k} + 2 \log\left(\frac{B k^L}{|Y|}\right).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) At $t = 0$ the claim is $1 \ge 3/4$. For $t > 0$, put
+$g(x) = x \log x - x + 1 - 3(x - 1)^2 / (2 x + 4)$. Direct differentiation
+gives $g'(x) = \log x - 6(x - 1)(x + 5) / (2 x + 4)^2$ and
+$g''(x) = (x - 1)^2 (x + 8) / (x (x + 2)^3) \ge 0$ on $(0, \infty)$. Thus $g'$
+is nondecreasing with $g'(1) = 0$, so $g$ achieves its minimum on $(0, \infty)$
+at $x = 1$, where $g(1) = 0$.
+
+(2) Write $g_{\mathrm{ent}}(t) = t \log t - t + 1$. Applying (1) to $t = k p_a$
+and using Cauchy--Schwarz,
+\begin{align*}
+  \sum_{a = 1}^k p_a \log(k p_a)
+  &= \frac{1}{k} \sum_{a = 1}^k g_{\mathrm{ent}}(k p_a)
+   \ge \frac{3}{k} \sum_{a = 1}^k \frac{(k p_a - 1)^2}{2 k p_a + 4} \\
+  &\ge \frac{3 \bigl(\sum_{a = 1}^k |p_a - 1/k|\bigr)^2}
+            {\sum_{a = 1}^k (2 p_a + 4/k)}
+   = \frac{1}{2} \left(\sum_{a = 1}^k \Bigl|p_a - \frac{1}{k}\Bigr|\right)^2.
+\end{align*}
+Since $\sum_{a = 1}^k p_a^2 - 1/k = \sum_{a = 1}^k (p_a - 1/k)^2 \le
+\bigl(\sum_{a = 1}^k |p_a - 1/k|\bigr)^2$, rearranging yields~(2).
+
+(3) Write $q(z) = |\{j \in Y : w(j) = z\}| / |Y|$ for the joint distribution of
+$w(j)$ ($j \in Y$ uniform), so $p_{\ell, a} = \sum_{z : z_\ell = a} q(z)$ and
+$q(z) \le B / |Y|$ for all $z \in [k]^L$. Comparing $q$ with the product
+distribution $\pi(z) = \prod_{\ell = 1}^L p_{\ell, z_\ell}$ (which is strictly
+positive on the support of $q$) via $\log(\pi(z)/q(z)) \le \pi(z)/q(z) - 1$
+gives
+\[
+  0 \le \sum_{z : q(z) > 0} q(z) \log \frac{q(z)}{\pi(z)}
+    = \sum_{z : q(z) > 0} q(z) \log q(z)
+      - \sum_{\ell = 1}^L \sum_{a = 1}^k p_{\ell, a} \log p_{\ell, a}.
+\]
+Adding $L \log k = \sum_{\ell = 1}^L \sum_{a = 1}^k p_{\ell, a} \log k$ and
+bounding $\log q(z) \le \log(B / |Y|)$ on the support of $q$ yields
+\[
+  \sum_{\ell = 1}^L \sum_{a = 1}^k p_{\ell, a} \log(k p_{\ell, a})
+  \le L \log k + \log \frac{B}{|Y|}
+  = \log\left(\frac{B k^L}{|Y|}\right).
+\]
+Summing (2) over $\ell = 1, \dots, L$ completes the proof.
+\end{proof}
+
+\subsection{Rademacher first moment and McDiarmid concentration}\label{subsec:rad}
+For a Boolean value $b \in \{\mathrm{false}, \mathrm{true}\}$, write
+$\rad(\mathrm{true}) = +1$ and $\rad(\mathrm{false}) = -1$.
+
+\begin{lemma}[Explicit Rademacher first-moment lower bound]\label{lem:rad}
+For every integer $L \ge 1$ and independent uniform bits
+$\sigma_1, \dots, \sigma_L$, setting
+$S(\sigma) = \sum_{\ell = 1}^L \rad(\sigma_\ell)$, we have
+\[
+  \E_\sigma\bigl[|S(\sigma)|\bigr] \ge \frac{3}{8} \sqrt{L}.
+\]
+The same lower bound holds for
+$\E_{\tbl}\bigl[\bigl|\sum_{\ell = 1}^L \rad(\tbl(\ell, a_\ell))\bigr|\bigr]$
+over a uniformly random table
+$\tbl : [L] \times [k] \to \{\mathrm{false}, \mathrm{true}\}$ and any addresses
+$a_1, \dots, a_L \in [k]$.
+\end{lemma}
+
+\begin{proof}
+For every $x \in \R$, writing $u = |x| \ge 0$, we have the global quartic bound
+$|x| \ge \frac{3}{4} x^2 - \frac{1}{8} x^4$, since
+\[
+  u - \frac{3}{4} u^2 + \frac{1}{8} u^4
+  = \frac{u}{8}\left(\Bigl(u - \frac{3}{2}\Bigr)^2 (u + 3)
+    + \frac{3}{4} u + \frac{5}{4}\right) \ge 0.
+\]
+By induction on $L$ (canceling odd-power cross terms under bit flips), the
+Rademacher sum satisfies $\E[S(\sigma)^2] = L$ and
+$\E[S(\sigma)^4] = 3 L^2 - 2 L \le 3 L^2$. Applying the quartic bound to
+$x = S(\sigma) / \sqrt{L}$ gives
+\[
+  \E\left[\frac{|S(\sigma)|}{\sqrt{L}}\right]
+  \ge \frac{3}{4} \cdot 1 - \frac{1}{8} \cdot 3
+  = \frac{3}{8}.
+\]
+The table version follows by factoring the $L k$ entries of $\tbl$ into the $L$
+queried entries $\{(\ell, a_\ell) : \ell \in [L]\}$ and the remaining
+$L(k - 1)$ entries.
+\end{proof}
+
+\begin{lemma}[McDiarmid bounded-differences inequality~\cite{Hoe63,McD89}]\label{lem:mcd}
+Let $N \ge 0$, let $\Phi : \{\mathrm{false}, \mathrm{true}\}^N \to \R$ satisfy
+$|\Phi(\sigma^{(i \mapsto \mathrm{true})}) -
+\Phi(\sigma^{(i \mapsto \mathrm{false})})| \le c_i$ with $c_i \ge 0$ for all
+$\sigma$ and $i \in [N]$, and let $\mu = 2^{-N} \sum_\sigma \Phi(\sigma)$. For
+every $\lambda \ge 0$,
+\[
+  2^{-N} \sum_{\sigma} e^{-\lambda \Phi(\sigma)}
+  \le \exp\left(-\lambda \mu + \frac{\lambda^2}{8} \sum_{i = 1}^N c_i^2\right).
+\]
+Consequently, for any finite index set $I$, any $\Delta > 0$, and any $V > 0$
+with $\sum_{i \in I} c_i^2 \le V$,
+\[
+  \Prob_{\sigma}\bigl[\Phi(\sigma) \le \mu - \Delta\bigr]
+  \le \exp\left(-\frac{2 \Delta^2}{V}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+We first verify Hoeffding's symmetric inequality~\cite{Hoe63}: for $x \in \R$
+and $y \ge 0$, $\frac{1}{2}(e^{x + y} + e^{x - y}) = e^x \cosh y \le
+e^{x + y^2/2}$, because $h(t) = t^2/2 - \log \cosh t$ obeys $h(0) = h'(0) = 0$
+and $h''(t) = \tanh^2 t \ge 0$ for $t \ge 0$. Now induct on $N$~\cite{McD89}:
+for $N = 0$ equality holds; for $N = m + 1$, peel off the first bit $\sigma_0$,
+put $\Psi(\tau) = \frac{1}{2}(\Phi(\mathrm{true}, \tau) +
+\Phi(\mathrm{false}, \tau))$ and
+$\delta(\tau) = \frac{1}{2}(\Phi(\mathrm{true}, \tau) -
+\Phi(\mathrm{false}, \tau))$ (so $|\delta(\tau)| \le c_0 / 2$ and $\Psi$ has
+bounded differences $c_1, \dots, c_m$), bound
+$\frac{1}{2}(e^{-\lambda(\Psi(\tau) + \delta(\tau))} +
+e^{-\lambda(\Psi(\tau) - \delta(\tau))}) \le
+e^{-\lambda \Psi(\tau) + \lambda^2 c_0^2 / 8}$ pointwise in $\tau$, and apply
+the induction hypothesis to $\Psi$. Transferring from $I$ to $[|I|]$ along a
+bijection, setting $\lambda = 4 \Delta / V > 0$, and applying Markov's
+inequality yields the tail bound.
+\end{proof}
+
+\section{Universal upper bound for hole-free and dense regular pairs}\label{sec:upper}
+
+In this section we prove Theorem~\ref{thm:phase}(1) uniformly for all $n \ge 4$
+and all $\varepsilon \in (0, 1/2)$.
+
+\subsection{The coupled product-intersection-mask ensemble}\label{subsec:pim}
+If $1/200 < \varepsilon < 1/2$, then $1/(2500 \varepsilon) < 2/25 < 1$, so
+$2^{-1/(2500\varepsilon)} > 1/2$ and
+$6 n \cdot 2^{-1/(2500\varepsilon)} > 3 n > n$; taking the complete bipartite
+graph $E = V_1 \times V_2$ (with $d(E) = 1 \ge 1/2$ and $\min(|X|, |Y|) \le n$)
+proves the claim immediately.
+
+Assume therefore that $0 < \varepsilon \le 1/200$. Set
+\[
+  k = \left\lfloor \frac{1}{16 \varepsilon} \right\rfloor \ge 12,
+  \qquad
+  t = \left\lfloor \frac{k}{6} \right\rfloor \ge 2,
+\]
+and equip the finite configuration space
+\[
+  \Omega_{n, k, t}
+  = \bigl([k]^t\bigr)^n \times \bigl([k]^t\bigr)^n
+    \times (\Z/3\Z)^{n \times n}
+\]
+with the uniform distribution. Each triple
+$\omega = (u, v, \eta) \in \Omega_{n, k, t}$ defines an $(n, n)$-bipartite edge
+set
+\[
+  E(\omega) = \bigl\{(i, j) \in [n] \times [n] :
+    \eta_{i, j} \ne 0 \text{ and } u_i(s) \ne v_j(s)
+    \text{ for all } s \in [t]\bigr\}.
+\]
+The coordinate-disjointness condition is the bipartite product-intersection
+graph of Peng, R\"odl, and Ruci\'nski~\cite{PRR02}, producing empty
+$\varepsilon$-holes across all medium and large scales $m > 4/\varepsilon$,
+while the independent ternary mask $\eta_{i, j} \ne 0$ handles the
+complementary small-scale window
+$4 \lceil 1944 \log n \rceil \le \min(|X|, |Y|) \le 4/\varepsilon$, where any
+$4$-element subset of the smaller side already exceeds the relative
+$\varepsilon$-threshold.
+
+\subsection{Marginal density and the two hole-free bad events}\label{subsec:pim-lem}
+
+\begin{lemma}[Edge density lower tail]\label{lem:pim-dens}
+For all $n, k \ge 1$ and $6 t \le k$, at most an $8/9$ fraction of
+configurations $\omega \in \Omega_{n, k, t}$ satisfy $d(E(\omega)) < 1/2$.
+\end{lemma}
+
+\begin{proof}
+For each $(i, j) \in [n] \times [n]$, independence of $\eta_{i, j}$ and
+$(u_i, v_j)$ together with Bernoulli's inequality
+$(1 - 1/k)^t \ge 1 - t/k \ge 5/6$ gives
+\[
+  \Prob_\omega\bigl[(i, j) \in E(\omega)\bigr]
+  = \frac{2}{3}\left(1 - \frac{1}{k}\right)^t
+  \ge \frac{2}{3} \cdot \frac{5}{6} = \frac{5}{9}.
+\]
+Thus $\E_\omega[1 - d(E(\omega))] \le 4/9$, and Markov's inequality on
+$1 - d(E(\omega)) \ge 0$ yields
+$\Prob_\omega[d(E(\omega)) < 1/2] =
+\Prob_\omega[1 - d(E(\omega)) > 1/2] \le (4/9)/(1/2) = 8/9$.
+\end{proof}
+
+\begin{lemma}[Medium- and large-scale product-intersection bound]\label{lem:pim-med}
+Let $n \ge 2$, $0 < \varepsilon \le 1/200$,
+$k = \lfloor 1/(16\varepsilon) \rfloor$, $t = \lfloor k/6 \rfloor$, and let
+$m \in \N$ satisfy $m > 4/\varepsilon$ and
+$m > 6 n \cdot 2^{-1/(2500\varepsilon)}$. Strictly fewer than a $1/20$ fraction
+of $\omega \in \Omega_{n, k, t}$ admit an $\varepsilon$-hole-free pair $(X, Y)$
+in $E(\omega)$ with $|X| \ge m$ and $|Y| \ge m$.
+\end{lemma}
+
+\begin{proof}
+Set $h = \lceil m/2 \rceil \ge 1$ (note $m \ge 801$; assume $h \le n$, as
+otherwise no pair of size $m$ exists). Let $(X, Y)$ be $\varepsilon$-hole-free
+in $E(\omega)$ with $|X|, |Y| \ge m$. For each $s \in [t]$, define the
+$\varepsilon$-frequent symbol sets
+\begin{align*}
+  F_X(s) &= \bigl\{a \in [k] :
+    |\{i \in X : u_i(s) = a\}| \ge \varepsilon |X|\bigr\}, \\
+  F_Y(s) &= \bigl\{a \in [k] :
+    |\{j \in Y : v_j(s) = a\}| \ge \varepsilon |Y|\bigr\}.
+\end{align*}
+If $a \in F_X(s) \cap F_Y(s)$, then the nonempty fibers
+$A = \{i \in X : u_i(s) = a\}$ and $B = \{j \in Y : v_j(s) = a\}$ satisfy
+$|A| \ge \varepsilon |X|$, $|B| \ge \varepsilon |Y|$, and
+$e_{E(\omega)}(A, B) = 0$, contradicting $\varepsilon$-hole-freeness. Hence
+$|F_X(s)| + |F_Y(s)| \le k$ for every $s \in [t]$, so either
+$2 \sum_{s = 1}^t |F_X(s)| \le k t$ or $2 \sum_{s = 1}^t |F_Y(s)| \le k t$.
+
+Double-counting pairs $(i, s) \in X \times [t]$ with $u_i(s) \notin F_X(s)$
+gives
+\[
+  \sum_{i \in X} \bigl|\{s \in [t] : u_i(s) \notin F_X(s)\}\bigr|
+  = \sum_{s = 1}^t \sum_{a \notin F_X(s)} |\{i \in X : u_i(s) = a\}|
+  \le t k \varepsilon |X| \le \frac{t}{16} |X|,
+\]
+since $k \varepsilon \le 1/16$. By Markov's inequality, strictly fewer than
+$|X|/2$ vertices $i \in X$ satisfy $|\{s : u_i(s) \notin F_X(s)\}| > t/8$,
+leaving at least $\lceil |X|/2 \rceil \ge h$ vertices with
+$|\{s : u_i(s) \notin F_X(s)\}| \le t/8$. Choosing an $h$-element subset $S$ of
+them (and symmetrically for $Y$), either $u$ or $v$ falls in the single-side
+event $\mathcal{T}_{\mathrm{bad}}$ that there exist $F = (F_1, \dots, F_t)$
+with $2 \sum_s |F_s| \le k t$ and $S \in \binom{[n]}{h}$ with
+$|\{s \in [t] : u_i(s) \notin F_s\}| \le t/8$ for all $i \in S$.
+
+For fixed $(F, S)$, mutual independence of $(u_i)_{i \in S}$ and
+Lemma~\ref{lem:amgm} bound the probability by $2^{-t h / 7}$. Summing over at
+most $2^{k t}$ choices of $F$ and $\binom{n}{h} \le (e n / h)^h$ choices of $S$
+(Lemma~\ref{lem:binom}), and splitting $2^{-t h / 7} = 2^{-t h / 14} \cdot
+2^{-t h / 14}$, yields
+\[
+  \Prob_u[\mathcal{T}_{\mathrm{bad}}]
+  \le 2^{k t - t h / 14} \cdot
+    \left(\frac{e n \cdot 2^{-t/14}}{h}\right)^h.
+\]
+Since $h \ge m/2 > 2/\varepsilon$, $k \le 1/(16\varepsilon)$, and
+$1/(2\varepsilon) \ge 100 > 84$, we have
+$14 k + 84 \le \frac{14}{16\varepsilon} + \frac{1}{2\varepsilon} =
+\frac{22}{16\varepsilon} < \frac{2}{\varepsilon} < h$, so
+$k t - t h / 14 \le -6 t \le -12$ and
+$2^{k t - t h / 14} \le 2^{-12} < 1/40$. For the second factor, $k \ge 12$
+implies $t = \lfloor k/6 \rfloor \ge k/9$, and $1/(16\varepsilon) \ge 12.5$
+implies $k > \frac{1}{16\varepsilon} - 1 \ge \frac{11}{12} \cdot
+\frac{1}{16\varepsilon}$, so
+\[
+  \frac{t}{14} \ge \frac{k}{126}
+  \ge \frac{11}{12 \cdot 16 \cdot 126\,\varepsilon}
+  = \frac{11}{24{,}192\,\varepsilon} > \frac{1}{2500\,\varepsilon}.
+\]
+Together with $e < 2.72 < 3$ and
+$h \ge m/2 > 3 n \cdot 2^{-1/(2500\varepsilon)}$, this gives
+$e n \cdot 2^{-t/14} / h \le 1$. Hence
+$\Prob_u[\mathcal{T}_{\mathrm{bad}}] < 1/40$, and a union bound over $u$ and
+$v$ gives probability strictly below $1/20$.
+\end{proof}
+
+\begin{lemma}[Small-scale ternary mask bound]\label{lem:pim-small}
+Let $n \ge 4$, $0 < \varepsilon \le 1/200$, and $m_0 = 4 r$ with
+$r = \lceil 1944 \log n \rceil$. Strictly fewer than a $1/20$ fraction of masks
+$\eta \in (\Z/3\Z)^{n \times n}$ admit a pair $(X, Y)$ with
+$m_0 \le \min(|X|, |Y|) \le 4/\varepsilon$ having no $\eta$-zero
+$\varepsilon$-hole (no nonempty $A \subseteq X$, $B \subseteq Y$ with
+$|A| \ge \varepsilon |X|$, $|B| \ge \varepsilon |Y|$, and
+$\eta|_{A \times B} \equiv 0$).
+\end{lemma}
+
+\begin{proof}
+Assume first that $|X| \le |Y|$, so $m_0 \le |X| \le 4/\varepsilon$ and
+$|Y| \ge m_0$, and pick $X_0 \subseteq X$ of size $m_0 = 4 r$. Every
+$4$-element subset $A \subseteq X_0$ satisfies $|A| = 4 \ge \varepsilon |X|$,
+so $B_A = \{j \in Y : \eta_{i, j} = 0 \text{ for all } i \in A\}$ must obey
+$|B_A| < \varepsilon |Y| \le |Y|/200 < |Y|/162$. Partition $X_0$ into $r$
+disjoint $4$-element blocks $A_1, \dots, A_r$. The $r |Y|$ block vectors
+$(\eta_{i, j})_{i \in A_a} \in (\Z/3\Z)^4$ ($a \in [r]$, $j \in Y$) are
+independent and uniform with $\sum_{a = 1}^r |B_{A_a}| < r |Y| / 162$, so
+Lemma~\ref{lem:mask} with $|I| = r |Y|$ bounds the probability for fixed
+$(X_0, Y)$ by $\exp(-r |Y| / 648)$.
+
+Summing over $X_0 \in \binom{[n]}{m_0}$, $s = |Y| \in [m_0, n]$, and
+$Y \in \binom{[n]}{s}$ (using $\binom{n}{m_0} \le \exp(4 r \log n)$ and
+$\binom{n}{s} \le \exp(s \log n)$) gives a probability at most
+\[
+  \sum_{s = m_0}^n \exp\Bigl(4 r \log n + s \log n - \frac{r s}{648}\Bigr).
+\]
+Since $r \ge 1944 \log n$ and $s \ge 4 r$, we have
+$\frac{r s}{648} = 3 \cdot \frac{r s}{1944} \ge s \log n + 4 r \log n +
+s \log n$, so each term is at most $\exp(-s \log n) = n^{-s} \le n^{-m_0}$ and
+the sum is at most $n^{1 - m_0} \le 4^{-7} < 1/40$ (as $n \ge 4$ and
+$m_0 \ge 8$). Transpose symmetry $\eta^\top_{i, j} = \eta_{j, i}$ gives the
+same bound for $|Y| \le |X|$, totaling strictly less than $1/20$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:phase}(1)]
+For $0 < \varepsilon \le 1/200$, combine Lemmas~\ref{lem:pim-dens},
+\ref{lem:pim-med} (at
+$m_1 = \max(\lfloor 6 n \cdot 2^{-1/(2500\varepsilon)} \rfloor,
+\lfloor 4/\varepsilon \rfloor) + 1$), and~\ref{lem:pim-small}. The three bad
+events have total probability strictly less than
+$\frac{8}{9} + \frac{1}{20} + \frac{1}{20} = \frac{89}{90} < 1$, so some
+$\omega \in \Omega_{n, k, t}$ avoids all three and satisfies
+$d(E(\omega)) \ge 1/2$. Any $\varepsilon$-hole-free pair $(X, Y)$ in
+$E(\omega)$ has $\min(|X|, |Y|) \le m_1 - 1$. If
+$\min(|X|, |Y|) > \lfloor 6 n \cdot 2^{-1/(2500\varepsilon)} \rfloor$, then
+$\min(|X|, |Y|) \le 4/\varepsilon$, and since every $\eta$-zero pair is a
+non-edge of $E(\omega)$, Lemma~\ref{lem:pim-small} forces
+$\min(|X|, |Y|) \le m_0 - 1 = 4 \lceil 1944 \log n \rceil - 1$. For $n \ge 4$,
+$\log_2 n \ge 2$ and $\log 2 < 0.6932$, so
+\[
+  m_0 - 1 < 4 (1944 \log 2 \cdot \log_2 n + 1) - 1
+  < 5390.33 \log_2 n + 3 \le 5620 \log_2 n,
+\]
+whence $\min(|X|, |Y|) \le \lceil 5620 \log_2 n \rceil$. Finally, every
+$(\varepsilon, \sigma)$-dense pair ($\sigma > 0$) and every
+$\varepsilon$-regular pair with $d_E(X, Y) \ge \varepsilon$ is
+$\varepsilon$-hole-free.
+\end{proof}
+
+\section{Lower bounds, phase transition, and polynomial critical exponent}\label{sec:lower}
+
+We now prove Theorem~\ref{thm:phase}(2, 3) and Theorem~\ref{thm:poly}.
+
+\subsection{Zarankiewicz lower bound for complete bipartite pairs}\label{subsec:zar}
+Define the truncated falling factorial $\phi_m(x) = \prod_{r = 0}^{m - 1}
+(x - r)$ for $x \ge m - 1$ and $\phi_m(x) = 0$ for $x < m - 1$, so that
+$\phi_m(a) = m! \binom{a}{m}$ for every $a \in \N$. For $m \ge 1$, $\phi_m$
+satisfies Jensen's inequality on $[0, \infty)$: if $\mu \le m - 1$ then
+$\phi_m(\mu) = 0 \le \phi_m(x)$; if $\mu > m - 1$, the polynomial
+$P(x) = \prod_{r = 0}^{m - 1} (x - r)$ has nondecreasing derivative
+$P'(x) = \sum_{r = 0}^{m - 1} \prod_{s \ne r} (x - s)$ on $[m - 1, \infty)$, so
+by the mean value theorem its supporting line
+$L(x) = P(\mu) + P'(\mu)(x - \mu)$ satisfies $L(x) \le P(x)$ for
+$x \ge m - 1$, while for $x < m - 1$ we have
+$P'(\mu) = P(\mu) \sum_{r = 0}^{m - 1} (\mu - r)^{-1} \ge
+P(\mu)/(\mu - (m - 1))$ and therefore $L(x) \le L(m - 1) \le 0 = \phi_m(x)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:phase}(2a) (cf.\ \cite{KST54})]
+Put $m = \max(1, m_Z)$. If $m = 1$, then $d(E) \ge d > 0$ yields an edge
+$(x, y) \in E$ and thus a complete $(1, 1)$ pair. Assume $m \ge 2$. Then
+$m \le \log_2 n / (2 \log_2(2/d))$, so $(2/d)^m \le \sqrt{n}$. Because
+$2/d \ge 2$ and $m < 2^m \le (2/d)^m \le \sqrt{n}$, we have $m \le n$,
+$m - 1 < \sqrt{n} \le (d/2)^m n$, and $m - 1 \le d n / 2$ (as
+$(2/d)(m - 1) \le (2/d)^m \le \sqrt{n} \le n$). Writing
+$\deg_E(x) = |\{y \in V_2 : (x, y) \in E\}|$, we have
+$\frac{1}{n} \sum_{x \in V_1} \deg_E(x) = n\,d(E) \ge d n$. Double-counting
+stars $(x, Y) \in V_1 \times \binom{V_2}{m}$ with $\{x\} \times Y \subseteq E$
+and applying Jensen's inequality and monotonicity of $\phi_m$ yield
+\[
+  \sum_{Y \in \binom{V_2}{m}} |N_{\mathrm{com}}(Y)|
+  = \sum_{x \in V_1} \binom{\deg_E(x)}{m}
+  \ge \frac{n}{m!} \phi_m(d n),
+\]
+where $N_{\mathrm{com}}(Y) = \{x \in V_1 : \{x\} \times Y \subseteq E\}$. For
+each $0 \le r < m$, $r \le m - 1 \le d n / 2$ gives
+$d n - r \ge \frac{d}{2}(n - r)$, so
+$\phi_m(d n) \ge (d/2)^m \phi_m(n) = (d/2)^m m! \binom{n}{m}$. Dividing by
+$\binom{n}{m} > 0$, the average of $|N_{\mathrm{com}}(Y)|$ is at least
+$(d/2)^m n > m - 1$, so some $Y \in \binom{V_2}{m}$ satisfies
+$|N_{\mathrm{com}}(Y)| \ge m$; taking any $X \in \binom{N_{\mathrm{com}}(Y)}{m}$
+gives a complete $(m, m)$ pair.
+\end{proof}
+
+\subsection{One-sided and two-sided diagonal-peeling increments}\label{subsec:peel}
+We use three elementary averaging tools:
+\begin{enumerate}
+\item \emph{(Subpair averaging.)} For $1 \le a \le |X|$ and $1 \le b \le |Y|$,
+  the average of $d_E(A, B)$ over $(A, B) \in \binom{X}{a} \times \binom{Y}{b}$
+  equals $d_E(X, Y)$, yielding subpairs with $d_E(A, B) \ge d_E(X, Y)$ and with
+  $d_E(A', B') \le d_E(X, Y)$.
+\item \emph{(Quadrant complementation.)} Let $|V_1| = |V_2| = m$, let
+  $A \subseteq V_1$, $B \subseteq V_2$ have $|A| = |B| = w$, and let
+  $1 \le r \le \min(w, m - w)$. If $d_E(A, B) \le d_0 - \delta$ where
+  $d_0 = d_E(V_1, V_2)$, partitioning $V_1 \times V_2$ into $A \times B$,
+  $A \times (V_2 \setminus B)$, $(V_1 \setminus A) \times B$, and
+  $(V_1 \setminus A) \times (V_2 \setminus B)$ (whose last three sizes sum to
+  $m^2 - w^2$) shows that one of the last three rectangles has density at least
+  $d_0 + \frac{w^2}{m^2 - w^2} \delta$; subpair averaging extracts
+  $U_1 \subseteq V_1$, $U_2 \subseteq V_2$ of size $r$ preserving this bound.
+\item \emph{(Off-diagonal block cut.)} Let $p, s \ge 1$ and let
+  $A_1, \dots, A_{2p} \subseteq V_1$ and $B_1, \dots, B_{2p} \subseteq V_2$ be
+  pairwise disjoint $s$-element subsets with unions
+  $\bar{A} = \bigcup_{i = 1}^{2p} A_i$ and
+  $\bar{B} = \bigcup_{j = 1}^{2p} B_j$. For uniform
+  $I \in \binom{[2p]}{p}$, each pair $(i, j)$ with $i \ne j$ satisfies
+  $i \in I$, $j \notin I$ with probability
+  $\binom{2p - 2}{p - 1} / \binom{2p}{p} = \frac{p}{2(2p - 1)}$, while diagonal
+  pairs $(i, i)$ never occur. Hence the average of
+  $d_E\bigl(\bigcup_{i \in I} A_i, \bigcup_{j \notin I} B_j\bigr)$ equals
+  \[
+    d_{\mathrm{off}}
+    = \frac{2 p\,d_E(\bar{A}, \bar{B})
+        - \frac{1}{2p} \sum_{i = 1}^{2p} d_E(A_i, B_i)}{2 p - 1},
+  \]
+  giving $(p s, p s)$ cuts of density at least $d_{\mathrm{off}}$ and at most
+  $d_{\mathrm{off}}$.
+\end{enumerate}
+
+\begin{lemma}[One-sided diagonal-peeling step; cf.\ \cite{PRR02}, Theorem~1.1]\label{lem:peel1}
+Let $0 < \varepsilon \le 1/8$, let $|V_1| = |V_2| = m \ge 32/\varepsilon$, and
+suppose $d_0 = d_E(V_1, V_2) > 0$. Either there exist $U_1 \subseteq V_1$,
+$U_2 \subseteq V_2$ with $|U_1| = |U_2| \ge \lfloor m/2 \rfloor$ that are
+$(\varepsilon, d_0/2)$-dense in $E$, or there exist $U_1 \subseteq V_1$,
+$U_2 \subseteq V_2$ with $|U_1| = |U_2| \ge \lfloor m/6 \rfloor$ and
+$d_E(U_1, U_2) \ge (1 + \varepsilon/32)\,d_0$.
+\end{lemma}
+
+\begin{proof}
+Set $s = \lceil \varepsilon m / 2 \rceil \in
+[\frac{1}{2}\varepsilon m, \frac{33}{64}\varepsilon m]$,
+$q = \lfloor \lfloor m/2 \rfloor / s \rfloor$, and $p = \lfloor q/2 \rfloor$.
+Then $2 p \le q \le 1/\varepsilon$; from $(q + 1) s > (m - 1)/2$,
+$q \le 2 p + 1$, $s \le \frac{33}{512} m$, and $m \ge 256$, we get
+$2 p s \ge m/3$, $p \ge 1$, and $p s \ge \lfloor m/6 \rfloor$. If the first
+alternative fails, we greedily peel $2p$ disjoint $(s, s)$ pairs $(A_i, B_i)$
+with $d_E(A_i, B_i) \le d_0 / 2$: after $\ell < 2p$ steps, the remainders
+$R_1, R_2$ have size $m - \ell s \ge \lceil m/2 \rceil$, so failure of
+$(\varepsilon, d_0/2)$-density gives $(A', B')$ of sizes
+$\ge \varepsilon |R_1| \ge \varepsilon m / 2$ (hence $\ge s$) with
+$d_E(A', B') < d_0 / 2$, and subpair averaging extracts $(A_{\ell + 1},
+B_{\ell + 1})$ of size $s$ with density at most $d_0 / 2$.
+
+Set $\bar{A} = \bigcup_{i = 1}^{2p} A_i$ and
+$\bar{B} = \bigcup_{i = 1}^{2p} B_i$, of size $w = 2 p s \in [m/3, m/2]$. If
+$d_E(\bar{A}, \bar{B}) \le (1 - \varepsilon/4) d_0$, quadrant complementation
+with $r = p s \le \min(w, m - w)$ and $w^2/(m^2 - w^2) \ge 1/8$ gives density
+at least $(1 + \varepsilon/32) d_0$. Otherwise
+$d_E(\bar{A}, \bar{B}) > (1 - \varepsilon/4) d_0$, and since
+$1 - p \varepsilon \ge 1/2$ and $2 p - 1 < 2 p \le 1/\varepsilon$, the upper
+off-diagonal block cut gives $(U_1, U_2)$ of size $p s \ge \lfloor m/6 \rfloor$
+with
+\[
+  d_E(U_1, U_2)
+  \ge \frac{2 p (1 - \varepsilon/4) - 1/2}{2 p - 1}\,d_0
+  = \left(1 + \frac{1 - p \varepsilon}{2 (2 p - 1)}\right) d_0
+  \ge \left(1 + \frac{\varepsilon}{8}\right) d_0
+  \ge \left(1 + \frac{\varepsilon}{32}\right) d_0. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Two-sided signed diagonal-peeling step]\label{lem:peel2}
+Let $0 < \varepsilon \le 1/8$ and let $|V_1| = |V_2| = m \ge 64/\varepsilon$
+with $d_0 = d_E(V_1, V_2)$. Either there exist $U_1 \subseteq V_1$,
+$U_2 \subseteq V_2$ with $|U_1| = |U_2| \ge \lfloor m/2 \rfloor$ that are
+$\varepsilon$-regular in $E$ with $d_E(U_1, U_2) \ge d_0 - \varepsilon/2$, or
+there exist $U_1 \subseteq V_1$, $U_2 \subseteq V_2$ with
+$|U_1| = |U_2| \ge \lfloor m/12 \rfloor$ and
+$d_E(U_1, U_2) \ge d_0 + \varepsilon^2 / 300$.
+\end{lemma}
+
+\begin{proof}
+Set $s = \lceil \varepsilon m / 2 \rceil$ (so
+$\frac{1}{2}\varepsilon m \le s \le \frac{33}{64}\varepsilon m \le
+\frac{33}{512} m$ and $m \ge 512$),
+$q = \lfloor \lfloor m/2 \rfloor / s \rfloor$,
+$q_h = \lfloor (q + 1)/2 \rfloor$, and $p = \lfloor q_h / 2 \rfloor$. Since
+$(q + 1) s > (m - 1)/2$ and $7 \cdot \frac{33}{512} = \frac{231}{512} <
+\frac{511}{1024}$, we have $q \ge 7$, $q_h \ge 4$, $p \ge 2$,
+$2 p \le q \le 1/\varepsilon$,
+$2 p \le \frac{1}{2}(q + 1) \le \frac{1}{2}(1/\varepsilon + 1/(8\varepsilon)) =
+\frac{9}{16\varepsilon} \le \frac{2}{3\varepsilon}$, and $2(q + 1) \le 11 p$,
+giving $p s > (m - 1)/11 > m/12$.
+
+Assume both alternatives fail. We greedily extract $q$ disjoint $(s, s)$ pairs
+$(A_i, B_i)$ with signs $\sigma_i \in \{-, +\}$ such that
+$d_E(A_i, B_i) \le d_0 - \varepsilon/2$ for $\sigma_i = -$ and
+$d_E(A_i, B_i) \ge d_0 + \varepsilon/2$ for $\sigma_i = +$: at step $\ell < q$,
+the remainders $R_1, R_2$ of size $m - \ell s \ge \lceil m/2 \rceil$ obey
+$d_E(R_1, R_2) < d_0 + \varepsilon/2$ (as $\varepsilon^2/300 < \varepsilon/2$);
+if $d_E(R_1, R_2) \le d_0 - \varepsilon/2$ subpair averaging yields sign $-$,
+while if $d_0 - \varepsilon/2 < d_E(R_1, R_2) < d_0 + \varepsilon/2$ then
+failure of $\varepsilon$-regularity yields a witness $(A', B')$ of sizes
+$\ge s$ with $|d_E(A', B') - d_E(R_1, R_2)| \ge \varepsilon$, whence either
+$d_E(A', B') > d_0 + \varepsilon/2$ (sign $+$) or
+$d_E(A', B') < d_0 - \varepsilon/2$ (sign $-$).
+
+By pigeonhole, at least $q_h \ge 2p$ blocks share a sign; pick $2p$ of them and
+form their unions $\bar{A}, \bar{B}$ of size $w = 2 p s \in [m/6, m/2]$.
+
+\emph{Case 1 (common sign $-$).} If
+$d_E(\bar{A}, \bar{B}) \le d_0 - \varepsilon^2/2$, quadrant complementation
+with $w \ge m/6$ ($w^2/(m^2 - w^2) \ge 1/35$) yields a $(p s, p s)$ pair of
+density at least $d_0 + \varepsilon^2/70 > d_0 + \varepsilon^2/300$. Otherwise
+$d_E(\bar{A}, \bar{B}) > d_0 - \varepsilon^2/2$, and using
+$2 p \le 2/(3\varepsilon)$ the upper off-diagonal block cut gives density at
+least
+\[
+  d_0 + \frac{\varepsilon/2 - 2 p (\varepsilon^2 / 2)}{2 p - 1}
+  \ge d_0 + \frac{\varepsilon/2 - \varepsilon/3}{2 p}
+  = d_0 + \frac{\varepsilon}{12 p}
+  \ge d_0 + \frac{\varepsilon^2}{4}
+  > d_0 + \frac{\varepsilon^2}{300}.
+\]
+
+\emph{Case 2 (common sign $+$).} If
+$d_E(\bar{A}, \bar{B}) \ge d_0 + \varepsilon^2/300$, then $(\bar{A}, \bar{B})$
+itself suffices. Otherwise $d_E(\bar{A}, \bar{B}) < d_0 + \varepsilon^2/300$,
+so the lower off-diagonal block cut gives a $(p s, p s)$ pair $(U_1, U_2)$ with
+\[
+  d_E(U_1, U_2)
+  \le d_0 + \frac{2 p (\varepsilon^2/300) - \varepsilon/2}{2 p - 1}
+  \le d_0 - \frac{\varepsilon^2}{2},
+\]
+because $2 p (\varepsilon^2/300) \le \frac{1}{450}\varepsilon$ and
+$(2 p - 1)(\varepsilon^2/2) < 2 p (\varepsilon^2/2) \le \frac{1}{3}\varepsilon$,
+while $\frac{1}{450} + \frac{1}{3} = \frac{151}{450} < \frac{1}{2}$. Applying
+quadrant complementation to $(U_1, U_2)$ of side length
+$w' = p s \in [m/12, m/2]$ ($w'^2/(m^2 - w'^2) \ge 1/143$) produces a
+$(p s, p s)$ pair of density at least
+$d_0 + \frac{1}{143}(\varepsilon^2/2) = d_0 + \varepsilon^2/286 >
+d_0 + \varepsilon^2/300$, a contradiction.
+\end{proof}
+
+\subsection{Iteration and deduction of Theorem~\ref{thm:phase}(2, 3) and
+Theorem~\ref{thm:poly}}\label{subsec:iter}
+
+\begin{proof}[Proof of Theorem~\ref{thm:phase}(2b, 2c, 3)]
+First let $0 < \varepsilon' \le 1/8$ and put $d_b = \min(d, 1/2) \in (0, 1/2]$
+and $m_E = \lfloor \frac{1}{2} n d_b^{100/\varepsilon'} \rfloor$. If
+$m_E \le \max(1, m_Z)$, Theorem~\ref{thm:phase}(2a) already suffices. Otherwise
+$m_E \ge 2$, so $n d_b^{100/\varepsilon'} \ge 4$. Iterating
+Lemma~\ref{lem:peel1} from $(V_1, V_2)$ of size $m = n$ (passing to exact side
+length $\lfloor m/6 \rfloor$ by subpair averaging in the increment branch)
+preserves $d_E(V_1, V_2) \ge d$ and the invariant
+\[
+  m \cdot d_E(V_1, V_2)^{96/\varepsilon'} \ge n \cdot d_b^{96/\varepsilon'}.
+\]
+Indeed, for $m \ge 32/\varepsilon' \ge 256$, we have $\lfloor m/6 \rfloor \ge
+m/7$, while $\log(1 + x) \ge x/(1 + x) \ge \frac{32}{33} x$ for
+$0 < x = \varepsilon'/32 \le 1/256$ yields
+$(1 + \varepsilon'/32)^{96/\varepsilon'} \ge \exp(96/33) > e^2 > (2.7)^2 =
+7.29 > 7$. Since $d_E(V_1, V_2) \le 1$ and $d_b \le 1/2$, the invariant ensures
+$m \ge n d_b^{96/\varepsilon'} \ge 4 d_b^{-4/\varepsilon'} \ge
+4 \cdot 2^{4/\varepsilon'} \ge 32/\varepsilon'$ (as
+$2^{4 u} \ge e^{2 u} \ge 1 + 2 u^2 \ge 8 u$ for $u = 1/\varepsilon' \ge 8$).
+Because $\lfloor m/6 \rfloor < m$, the iteration terminates in an
+$(\varepsilon', d/2)$-dense pair of equal side lengths
+$\ge \lfloor m/2 \rfloor \ge m_E$. For general $\varepsilon \in (0, 1/2)$,
+applying this at $\varepsilon' = \varepsilon/4 \le 1/8$ gives exponent
+$400/\varepsilon$.
+
+Similarly, for $0 < \varepsilon' \le 1/8$, put
+$m_E' = \lfloor \frac{1}{2} n \cdot 2^{-1201/\varepsilon'^2} \rfloor$ and
+iterate Lemma~\ref{lem:peel2} with invariant
+\[
+  m \cdot 2^{-1200 (1 - d_E(V_1, V_2)) / \varepsilon'^2}
+  \ge n \cdot 2^{-1200 / \varepsilon'^2}.
+\]
+When $m_E' > \max(1, m_Z)$, we have $n \cdot 2^{-1201/\varepsilon'^2} \ge 2$,
+forcing $m \ge 2 \cdot 2^{1/\varepsilon'^2} \ge 64/\varepsilon'$ (for
+$u = 1/\varepsilon' \ge 8$,
+$2^{u^2} \ge e^{u^2/2} \ge 1 + u^2/2 + u^4/8 \ge 64 u > 32 u$). Each density
+increment of $\varepsilon'^2/300$ multiplies the second factor by
+$2^{1200/300} = 16$, offsetting $\lfloor m/12 \rfloor \ge m/16$ (as
+$m \ge 512$), until termination with an $\varepsilon'$-regular pair of density
+$\ge d - \varepsilon'/2$ and equal side lengths $\ge m_E'$. For
+$\varepsilon \in (0, 1/2)$, taking $\varepsilon' = \varepsilon/4$ uses
+$1201 \cdot 16 = 19{,}216 \le 20{,}000$.
+
+Specializing to $d = 1/2$ ($d_b = 1/2$ and $2 \log_2(2/d) = 4$) yields
+Theorem~\ref{thm:phase}(3): for $n \ge 16$ and
+$0 < \varepsilon \le 1/(2500 \log_2 n)$, we have
+$6 n \cdot 2^{-1/(2500\varepsilon)} \le 6 \le \lceil 5620 \log_2 n \rceil$,
+while Theorem~\ref{thm:phase}(2a) gives a complete $\varepsilon$-regular pair
+of size $\ge \lfloor \frac{1}{4} \log_2 n \rfloor$ and density $1 \ge 1/4$,
+placing both $\freg$ and $\fdense$ in
+$[\lfloor \frac{1}{4} \log_2 n \rfloor, \lceil 5620 \log_2 n \rceil]$. Setting
+$\varepsilon = \gamma / \log_2 n$ rewrites
+$n \cdot 2^{-C/\varepsilon} = n^{1 - C/\gamma}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:poly}]
+Fix $\alpha \in (0, 1)$ and $\varepsilon = n^{-\alpha}$.
+
+(1) If $A < 1/\alpha$, then $\beta = 1 - \alpha A > 0$. For all sufficiently
+large $n$, we have $0 < \varepsilon < \min(1/2, c/2)$ and
+$\varepsilon \le 1/(2500 \log_2 n)$. In the graph $E$ of
+Theorem~\ref{thm:phase}(1) ($d(E) \ge 1/2$), every $\varepsilon$-regular pair
+with $d_E(X, Y) \ge c\,d(E) \ge c/2 \ge \varepsilon$ satisfies
+$\min(|X|, |Y|) \le \lceil 5620 \log_2 n \rceil \le 12{,}000 \log n$, which is
+strictly smaller than
+$\kappa n / ((1/\varepsilon)^A (\log n)^B) = \kappa n^\beta (\log n)^{-B}$ for
+all large $n$.
+
+(2) If $A > 1/\alpha$, then $\gamma = \alpha A - 1 > 0$, so for all large $n$
+we have $0 < \varepsilon < 1/2$ and
+$\kappa n / ((1/\varepsilon)^A (\log n)^B) = \kappa n^{-\gamma} (\log n)^{-B}
+\le 1$. Picking any edge $(x, y) \in E$ and setting $X = \{x\}$, $Y = \{y\}$
+gives an $\varepsilon$-regular pair with $d_E(X, Y) = 1 \ge c\,d(E)$ and
+$|X| = |Y| = 1 \ge \kappa n / ((1/\varepsilon)^A (\log n)^B)$.
+\end{proof}
+
+\section{Majority-of-addressing graphs and the density-free obstruction}\label{sec:maj}
+
+We now prove Theorem~\ref{thm:maj} and deduce Theorem~\ref{thm:main}.
+
+\subsection{Construction and antisymmetric global density}\label{subsec:maj-def}
+Fix integers $n, k, L$ with $L \ge 3$ odd, $k \ge 2$, and $k^L \le n$. Define
+the \emph{equitable base-$k$ address map} $w : [n] \to [k]^L$ by sending each
+right vertex $j \in \{0, 1, \dots, n - 1\}$ to the length-$L$ base-$k$
+expansion of $j \bmod k^L$:
+\[
+  w(j)_\ell = \left\lfloor \frac{j \bmod k^L}{k^\ell} \right\rfloor \bmod k
+  \qquad (\ell = 0, 1, \dots, L - 1).
+\]
+By uniqueness of base-$k$ expansions in $\{0, \dots, k^L - 1\}$, each
+$z \in [k]^L$ has fiber size at most $\lfloor n / k^L \rfloor + 1 \le
+2 n / k^L$ in $[n]$ (since $k^L \le n$).
+
+Let $\mathcal{U} = \bigl(\{\mathrm{false}, \mathrm{true}\}^{L \times k}\bigr)^n$
+consist of $n$ independent Rademacher lookup tables
+$u = (u_0, \dots, u_{n - 1})$ with
+$u_i : [L] \times [k] \to \{\mathrm{false}, \mathrm{true}\}$, and define the
+\emph{majority-of-addressing} edge set
+\[
+  E_{\mathrm{MAJ}}(u) = \left\{(i, j) \in [n] \times [n] :
+    \sum_{\ell = 0}^{L - 1} \rad\bigl(u_i(\ell, w(j)_\ell)\bigr) > 0\right\}.
+\]
+Since $L$ is odd, $S_{i, j}(u) = \sum_{\ell = 0}^{L - 1}
+\rad(u_i(\ell, w(j)_\ell))$ is an odd integer and never vanishes. Under global
+bitwise negation $(\bar{u})_i(\ell, a) = \neg u_i(\ell, a)$, we have
+$S_{i, j}(\bar{u}) = -S_{i, j}(u)$, so $E_{\mathrm{MAJ}}(\bar{u})$ is the
+complement of $E_{\mathrm{MAJ}}(u)$ and
+$d(E_{\mathrm{MAJ}}(u)) + d(E_{\mathrm{MAJ}}(\bar{u})) = 1$. Because
+$u \mapsto \bar{u}$ is an involution on $\mathcal{U}$, at least half of all
+$u \in \mathcal{U}$ satisfy $d(E_{\mathrm{MAJ}}(u)) \ge 1/2$.
+
+\subsection{Level-\texorpdfstring{$1$}{1} Fourier regularity obstruction}\label{subsec:fourier}
+For any pair $(X, Y)$, introduce the $2 L k$ coordinate-sign subsets
+\begin{gather*}
+  X^+_{\ell, a} = \{i \in X : u_i(\ell, a) = \mathrm{true}\}, \qquad
+  X^-_{\ell, a} = \{i \in X : u_i(\ell, a) = \mathrm{false}\}, \\
+  B_{\ell, a} = \{j \in Y : w(j)_\ell = a\}.
+\end{gather*}
+When $d_E(X, Y) \approx 1/2$, the signed mean $\mu_0 = 2 d_E(X, Y) - 1$ is
+small and $\varepsilon$-regularity suppresses all level-$1$ correlations to
+$O(L k \varepsilon)$, contradicting $|S_{i, j}| \asymp \sqrt{L}$. When
+$d_E(X, Y)$ is near $0$ or $1$ ($|\mu_0| \approx 1$), subtracting the mean term
+leaves a macroscopic gap between the marginal-averaged linear form
+$\bigl|\sum_{\ell, a} p_{\ell, a}\,\rad(u_i(\ell, a))\bigr| \asymp
+\sqrt{\sum_{\ell, a} p_{\ell, a}^2}$ and the pointwise average
+$\frac{1}{|Y|} \sum_{j \in Y} |S_{i, j}(u)| \ge \frac{3}{8}\sqrt{L}$ as soon as
+$\sum_{\ell, a} p_{\ell, a}^2 \ll L$, which Lemma~\ref{lem:pinsker}(3) ensures
+regardless of the structure of $Y$.
+
+\begin{lemma}[Deterministic level-$1$ Fourier regularity inequality]\label{lem:fourier}
+Let $L \ge 1$ be odd, $k \ge 1$, $\varepsilon > 0$, $u \in \mathcal{U}$, and
+let $(X, Y)$ be an $\varepsilon$-regular pair in $E = E_{\mathrm{MAJ}}(u)$.
+Writing $p_{\ell, a} = |B_{\ell, a}| / |Y|$, we have
+\[
+  \frac{1}{|X|\,|Y|} \sum_{i \in X} \sum_{j \in Y} |S_{i, j}(u)|
+  \le \frac{1}{|X|} \sum_{i \in X}
+    \Bigl|\sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1}
+      p_{\ell, a}\,\rad\bigl(u_i(\ell, a)\bigr)\Bigr|
+    + 2 L k \varepsilon + 4 L \varepsilon.
+\]
+\end{lemma}
+
+\begin{proof}
+Set $\chi_E(i, j) = +1$ if $(i, j) \in E$ and $-1$ otherwise, and define
+$\mu(A, B) = 2 d_E(A, B) - 1 \in [-1, 1]$ for nonempty $A, B$ (with
+$\mu(A, B) = 0$ if $A$ or $B$ is empty) and $\mu_0 = \mu(X, Y)$. Since $L$ is
+odd, $|S_{i, j}(u)| = \chi_E(i, j) S_{i, j}(u)$. Summing over $X \times Y$ and
+partitioning $Y = \bigsqcup_a B_{\ell, a}$ and
+$X = X^+_{\ell, a} \sqcup X^-_{\ell, a}$ yields
+\[
+  \frac{1}{|X|\,|Y|} \sum_{i \in X} \sum_{j \in Y} |S_{i, j}(u)|
+  = \sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1} p_{\ell, a}\,T_{\ell, a},
+\]
+where
+\[
+  T_{\ell, a} = \frac{|X^+_{\ell, a}|}{|X|}\,\mu(X^+_{\ell, a}, B_{\ell, a})
+    - \frac{|X^-_{\ell, a}|}{|X|}\,\mu(X^-_{\ell, a}, B_{\ell, a}).
+\]
+Put $\beta_{\ell, a} = (|X^+_{\ell, a}| - |X^-_{\ell, a}|) / |X| =
+\frac{1}{|X|} \sum_{i \in X} \rad(u_i(\ell, a))$. Always $|T_{\ell, a}| \le 1$
+and $|\mu_0 \beta_{\ell, a}| \le 1$, so $p_{\ell, a}(T_{\ell, a} -
+\mu_0 \beta_{\ell, a}) \le 2 \varepsilon$ whenever $p_{\ell, a} < \varepsilon$.
+When $p_{\ell, a} \ge \varepsilon$, we have $|B_{\ell, a}| \ge \varepsilon |Y|$
+(hence $B_{\ell, a} \ne \emptyset$), and for each sign $s \in \{+, -\}$ either
+$|X^s_{\ell, a}| < \varepsilon |X|$ (giving
+$\frac{|X^s_{\ell, a}|}{|X|} |\mu(X^s_{\ell, a}, B_{\ell, a}) - \mu_0| \le
+2 \varepsilon$) or $|X^s_{\ell, a}| \ge \varepsilon |X|$ (where
+$\varepsilon$-regularity yields
+$|d_E(X^s_{\ell, a}, B_{\ell, a}) - d_E(X, Y)| < \varepsilon$ and thus
+$|\mu(X^s_{\ell, a}, B_{\ell, a}) - \mu_0| < 2 \varepsilon$). Summing over
+$s \in \{+, -\}$ gives $|T_{\ell, a} - \mu_0 \beta_{\ell, a}| \le 4 \varepsilon$
+for $p_{\ell, a} \ge \varepsilon$. Since $\sum_{a = 0}^{k - 1} p_{\ell, a} = 1$,
+\[
+  \sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1}
+    p_{\ell, a}(T_{\ell, a} - \mu_0 \beta_{\ell, a})
+  \le \sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1}
+    (2 \varepsilon + 4 \varepsilon p_{\ell, a})
+  = 2 L k \varepsilon + 4 L \varepsilon.
+\]
+Finally, $|\mu_0| \le 1$ gives
+\[
+  \sum_{\ell, a} p_{\ell, a} \mu_0 \beta_{\ell, a}
+  = \frac{\mu_0}{|X|} \sum_{i \in X} \sum_{\ell, a}
+      p_{\ell, a}\,\rad\bigl(u_i(\ell, a)\bigr)
+  \le \frac{1}{|X|} \sum_{i \in X}
+      \Bigl|\sum_{\ell, a} p_{\ell, a}\,\rad\bigl(u_i(\ell, a)\bigr)\Bigr|,
+\]
+and adding the two bounds proves the lemma.
+\end{proof}
+
+\subsection{Empirical \texorpdfstring{$k$}{k}-tuple sparsification and
+McDiarmid union bound}\label{subsec:maj-proof}
+A direct union bound over pairs $(X, Y)$ costs $2^{2 n}$, which exceeds the
+available concentration when $L = \Theta(\log n / \log \log n)$ and $M$ is
+super-polylogarithmic. Instead we replace $Y$ by a sampled $k$-tuple
+$\mathbf{j} = (j_0, \dots, j_{k - 1}) \in Y^k$ (only $n^k = \exp(k \log n)$
+choices) and replace $X$ by a subset $S \subseteq X$ of size
+$h = \lceil n / (2 M) \rceil$ (at most $(2 e M)^h$ choices).
+
+\begin{proof}[Proof of Theorem~\ref{thm:maj}(1)]
+Set
+\[
+  W_* = 16\left(\frac{L}{k} + \log(2 M)\right) > 0,
+  \qquad
+  h = \left\lceil \frac{n}{2 M} \right\rceil \in [1, n].
+\]
+From $M \ge 1$, $k \ge 20{,}000 \log(2 e M)$, and
+$L \ge 20{,}000 (\log(2 e M))^2$, we have $\log(2 e M) = 1 + \log(2 M) > 1$,
+$L/k \le L / (20{,}000 \log(2 e M))$, and
+$\log(2 M) < \log(2 e M) \le L / (20{,}000 \log(2 e M))$, so
+\[
+  W_* \le \frac{32 L}{20{,}000 \log(2 e M)}
+  = \frac{L}{625 \log(2 e M)} < \frac{L}{625}.
+\]
+For $\mathbf{j} = (j_0, \dots, j_{k - 1}) \in [n]^k$, define empirical
+marginals $\hat{p}_{\mathbf{j}}(\ell, a) =
+\frac{1}{k} |\{q \in [k] : w(j_q)_\ell = a\}|$, collision weight
+$\widehat{W}(\mathbf{j}) = \sum_{\ell, a} \hat{p}_{\mathbf{j}}(\ell, a)^2$, and
+for $\tbl : [L] \times [k] \to \{\mathrm{false}, \mathrm{true}\}$ set
+\[
+  \Phi_{\mathbf{j}}(\tbl) = \frac{1}{\sqrt{L}} \left(
+    \frac{1}{k} \sum_{q = 0}^{k - 1}
+      \Bigl|\sum_{\ell = 0}^{L - 1} \rad\bigl(\tbl(\ell, w(j_q)_\ell)\bigr)\Bigr|
+    - \Bigl|\sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1}
+        \hat{p}_{\mathbf{j}}(\ell, a)\,\rad\bigl(\tbl(\ell, a)\bigr)\Bigr|\right).
+\]
+By the triangle inequality, $\Phi_{\mathbf{j}}(\tbl) \ge 0$ pointwise.
+
+\emph{Step 1 (Empirical $k$-tuple reduction).} Suppose $(X, Y)$ is
+$\varepsilon$-regular in $E_{\mathrm{MAJ}}(u)$ with $|X|, |Y| \ge n/M$. By
+Lemma~\ref{lem:fourier}, $k \varepsilon \le 1/(64\sqrt{L})$, and
+$\varepsilon \sqrt{L} \le 1/128$,
+\[
+  \frac{1}{\sqrt{L}}\left(
+    \frac{1}{|X|\,|Y|} \sum_{i \in X} \sum_{j \in Y} |S_{i, j}(u)|
+    - \frac{1}{|X|} \sum_{i \in X}
+        \Bigl|\sum_{\ell, a} p_{\ell, a}\,\rad\bigl(u_i(\ell, a)\bigr)\Bigr|\right)
+  \le 2 k \varepsilon \sqrt{L} + 4 \varepsilon \sqrt{L}
+  \le \frac{1}{16}.
+\]
+For uniform $\mathbf{j} \in Y^k$, linearity of expectation and Jensen's
+inequality on $|\cdot|$ (using $\E_{\mathbf{j}}[\hat{p}_{\mathbf{j}}(\ell, a)]
+= p_{\ell, a}$) yield
+$\E_{\mathbf{j}}\bigl[\frac{1}{|X|} \sum_{i \in X} \Phi_{\mathbf{j}}(u_i)\bigr]
+\le 1/16$, while expanding $\hat{p}_{\mathbf{j}}(\ell, a)^2$ gives
+\[
+  \E_{\mathbf{j}}\bigl[\widehat{W}(\mathbf{j})\bigr]
+  = \sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1}
+      \left(\frac{p_{\ell, a}}{k} + \frac{k - 1}{k} p_{\ell, a}^2\right)
+  \le \frac{L}{k} + \sum_{\ell = 0}^{L - 1} \sum_{a = 0}^{k - 1} p_{\ell, a}^2.
+\]
+Since $w$ has fibers of size at most $B = 2 n / k^L$ and $|Y| \ge n/M$,
+Lemma~\ref{lem:pinsker}(3) gives
+$\sum_{\ell, a} p_{\ell, a}^2 \le \frac{L}{k} + 2 \log(2 M)$, so
+$\E_{\mathbf{j}}[\widehat{W}(\mathbf{j})] \le \frac{2 L}{k} + 2 \log(2 M) =
+W_* / 8$. By Markov's inequality on the nonnegative variables
+$\widehat{W}(\mathbf{j})$ and $\frac{1}{|X|} \sum_{i \in X}
+\Phi_{\mathbf{j}}(u_i)$, strictly fewer than $\frac{1}{8} |Y|^k$ tuples have
+$\widehat{W}(\mathbf{j}) > W_*$ and at most $\frac{7}{8} |Y|^k$ tuples have
+$\frac{1}{|X|} \sum_{i \in X} \Phi_{\mathbf{j}}(u_i) > 1/14$ (as
+$\frac{1/16}{1/14} = \frac{7}{8}$), so some $\mathbf{j} \in Y^k$ obeys both
+$\widehat{W}(\mathbf{j}) \le W_*$ and
+$\frac{1}{|X|} \sum_{i \in X} \Phi_{\mathbf{j}}(u_i) \le 1/14$. Then strictly
+fewer than $\frac{1}{2} |X|$ vertices $i \in X$ have
+$\Phi_{\mathbf{j}}(u_i) > 1/7$, yielding $S \in \binom{X}{h}$ (as
+$\lceil |X|/2 \rceil \ge h$) with $\Phi_{\mathbf{j}}(u_i) \le 1/7$ for all
+$i \in S$.
+
+\emph{Step 2 (McDiarmid concentration of $\Phi_{\mathbf{j}}$).} Fix
+$\mathbf{j} \in [n]^k$ with $\widehat{W}(\mathbf{j}) \le W_*$. For uniform
+$\tbl$, Lemma~\ref{lem:rad} bounds the expectation of the first term in
+$\Phi_{\mathbf{j}}(\tbl)$ below by $3/8$, while Cauchy--Schwarz and Rademacher
+orthogonality yield
+\[
+  \E_{\tbl}\Bigl[\Bigl|\sum_{\ell, a}
+    \hat{p}_{\mathbf{j}}(\ell, a)\,\rad\bigl(\tbl(\ell, a)\bigr)\Bigr|\Bigr]
+  \le \sqrt{\widehat{W}(\mathbf{j})} \le \sqrt{W_*} \le \frac{\sqrt{L}}{14},
+\]
+as $W_* < L / 625 < L / 196$. Hence
+$\E_{\tbl}[\Phi_{\mathbf{j}}(\tbl)] \ge \frac{3}{8} - \frac{1}{14} =
+\frac{17}{56}$. Flipping a single entry $\tbl(\ell_0, a_0)$ changes each of the
+two terms inside the parentheses defining $\Phi_{\mathbf{j}}$ by at most
+$2 \hat{p}_{\mathbf{j}}(\ell_0, a_0)$, giving bounded-difference constants
+$c_{\ell_0, a_0} = 4 \hat{p}_{\mathbf{j}}(\ell_0, a_0) / \sqrt{L}$ with
+$\sum_{\ell_0, a_0} c_{\ell_0, a_0}^2 = 16 \widehat{W}(\mathbf{j}) / L \le
+16 W_* / L$. Since $\frac{17}{56} - \frac{1}{7} = \frac{9}{56}$,
+Lemma~\ref{lem:mcd} gives
+\[
+  \Prob_{\tbl}\bigl[\Phi_{\mathbf{j}}(\tbl) \le 1/7\bigr]
+  \le \exp\left(-\frac{2 (9/56)^2 L}{16 W_*}\right)
+  = \exp\left(-\frac{81 L}{25{,}088 W_*}\right)
+  \le \exp\bigl(-2 \log(2 e M)\bigr),
+\]
+using $W_* \le L / (625 \log(2 e M))$ and
+$81 \cdot 625 = 50{,}625 \ge 50{,}176 = 2 \cdot 25{,}088$.
+
+\emph{Step 3 (Union bound).} By independence of $(u_i)_{i \in S}$, each pair
+$(\mathbf{j}, S)$ fails with probability at most $\exp(-2 h \log(2 e M))$.
+Summing over $n^k = \exp(k \log n)$ tuples $\mathbf{j}$ and
+$\binom{n}{h} \le (e n / h)^h \le \exp(h \log(2 e M))$ subsets $S$ bounds the
+bad probability by
+\[
+  \exp\bigl(k \log n - h \log(2 e M)\bigr) \le e^{-1} < \frac{1}{2},
+\]
+since $\log(2 e M) \ge 1$ and $h \ge n/(2 M) \ge k \log n + 1$. Because at
+least half of all $u \in \mathcal{U}$ have $d(E_{\mathrm{MAJ}}(u)) \ge 1/2$,
+there exists $u \in \mathcal{U}$ with $d(E_{\mathrm{MAJ}}(u)) \ge 1/2$ and no
+$\varepsilon$-regular pair $(X, Y)$ satisfying $|X|, |Y| \ge n/M$.
+\end{proof}
+
+\subsection{Deduction of Theorem~\ref{thm:maj}(2) and
+Theorem~\ref{thm:main}}\label{subsec:deduce}
+
+\begin{proof}[Proof of Theorem~\ref{thm:maj}(2) and Theorem~\ref{thm:main}]
+Fix $K > 1/2$ and put $\delta_0 = K - 1/2 > 0$. Since both $t^{\delta_0}$ and
+$\sqrt{t / \log t}$ tend to $\infty$ as $t \to \infty$, we may choose an
+explicit threshold $N_1 \ge 16$ such that for all $n \ge N_1$, writing
+$t = \log n$, we simultaneously have $t \ge 10^{16}$,
+$t^{\delta_0} \ge 4.8 \times 10^7$, and
+$\sqrt{t / \log t} \ge 3.6 \times 10^7$. Then
+$\varepsilon = t^{-K} \le t^{-1/2} \le 10^{-8} < 1/2$ and
+$\eta = \min(t^{\delta_0}, \sqrt{t / \log t}) \ge 3.6 \times 10^7$. Set
+\[
+  k = \left\lfloor \min\left(\frac{t^{\delta_0}}{80},\; t\right) \right\rfloor,
+  \qquad
+  L_{\max} = \left\lfloor \frac{t}{\log k} \right\rfloor,
+  \qquad
+  L = \begin{cases}
+    L_{\max} & \text{if } L_{\max} \text{ is odd,} \\
+    L_{\max} - 1 & \text{if } L_{\max} \text{ is even,}
+  \end{cases}
+\]
+and $M = \exp(\eta / 2{,}000{,}000) \ge 1$. Then $k \ge 30{,}000 \ge 2$, and:
+\begin{itemize}
+\item $L$ is odd, $L \ge 3$, and $L \log k \le L_{\max} \log k \le t = \log n$,
+  so $k^L \le n$;
+\item $\log k \ge \log 2 > 2/3$ yields $L \le \frac{3}{2} t$ and
+  $\sqrt{L} \le \frac{5}{4} \sqrt{t}$, while $\log k \le \log t$ yields
+  $L \ge L_{\max} - 1 > t / \log t - 2 \ge \frac{1}{2} t / \log t$;
+\item $k \varepsilon \le \frac{t^{\delta_0}}{80} t^{-K} =
+  \frac{1}{80\sqrt{t}} \le \frac{1}{64\sqrt{L}}$ and
+  $\varepsilon \sqrt{L} \le \frac{5}{4} t^{-\delta_0} \le
+  \frac{5}{4 \cdot 4.8 \times 10^7} < \frac{1}{128}$;
+\item $\log(2 e M) = \log 2 + 1 + \frac{\eta}{2{,}000{,}000} \le
+  \frac{\eta}{1{,}800{,}000}$ (as $\eta \ge 3.6 \times 10^7$ and $\log 2 < 1$),
+  so $20{,}000 \log(2 e M) \le \frac{\eta}{90} \le
+  \min(t^{\delta_0}/80, t) - 1 \le k$ and
+  $20{,}000 (\log(2 e M))^2 < \frac{1}{2} \eta^2 \le
+  \frac{1}{2} t / \log t \le L$;
+\item $\eta \le \sqrt{t / \log t} \le t$ gives $M \le e^{t/2} = \sqrt{n}$,
+  while $k t + 1 \le 2 t^2 \le \frac{1}{2} e^{t/2}$ (since
+  $e^{t/2} \ge t^3 / 48 \ge 4 t^2$ for $t \ge 192$), so
+  $k \log n + 1 \le n / (2 M)$.
+\end{itemize}
+Theorem~\ref{thm:maj}(1) therefore yields an $(n, n)$-bipartite graph $E$ with
+$d(E) \ge 1/2$ in which every $\varepsilon$-regular pair satisfies
+$\min(|X|, |Y|) < n / M = n \exp(-\eta / 2{,}000{,}000)$, and hence also
+$\fany(n, \varepsilon, 1/2) \le n \exp(-\eta / 2{,}000{,}000)$.
+
+For any $\kappa > 0$ and $A, B \ge 0$, we have
+$(1/\varepsilon)^A (\log n)^B = \exp((A K + B) \log t)$. Since both
+$t^{\delta_0} / \log t \to \infty$ and
+$\sqrt{t / \log t} / \log t = \sqrt{t / (\log t)^3} \to \infty$ as
+$t = \log n \to \infty$, for all $n$ above an explicit $N_2 \ge N_1$ we have
+$\eta / 2{,}000{,}000 \ge (A K + B + \max(0, -\log \kappa) + 1) \log t$, giving
+$\exp(-\eta / 2{,}000{,}000) \le \kappa / ((1/\varepsilon)^A (\log n)^B)$ and
+Theorem~\ref{thm:maj}(2b). Specializing Theorem~\ref{thm:maj}(2b) to $K = 100$
+and $n = \max(N_0, N_2)$ yields Theorem~\ref{thm:main}, and dropping the
+hypothesis $d_E(X, Y) \ge c\,d(E)$ gives its density-retaining consequence.
+\end{proof}
+
+\section{Complete dichotomy for global regularity}\label{sec:global}
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}]
+(1) Let $n \ge 2$ and $1/n < \varepsilon \le 1$, and put
+$m = \lceil \varepsilon n \rceil - 1$. Since $\varepsilon n > 1$ and
+$\varepsilon \le 1$, we have $1 \le m \le n$, $m < \varepsilon n$, and
+$m \ge \frac{1}{2} \varepsilon n$. Subpair averaging yields $(X, Y)$ with
+$|X| = |Y| = m$ and $d_E(X, Y) \ge d(E)$, which is vacuously globally
+$\varepsilon$-regular because every $A \subseteq X$ has
+$|A| \le m < \varepsilon n$.
+
+(2) Let $n \ge 4$ and $0 < \varepsilon \le 1/400$ satisfy
+$5620 \log_2 n \le \varepsilon n$, and set
+$M_* = 2500 \varepsilon n \log_2(6/\varepsilon)$ and
+$\varepsilon' = 1 / (2500 \log_2(6/\varepsilon))$. Since
+$6/\varepsilon \ge 2400 > 2$, we have $\log_2(6/\varepsilon) > 1$ and
+$0 < \varepsilon' < 1/2500 < 1/2$. Let $E$ be the graph of
+Theorem~\ref{thm:phase}(1) for parameter $\varepsilon'$, so $d(E) \ge 1/2$.
+Then $6 n \cdot 2^{-1/(2500\varepsilon')} = \varepsilon n < M_*$ and
+$\lceil 5620 \log_2 n \rceil < \varepsilon n + 1 < M_*$ (as
+$\varepsilon n \ge 11{,}240$). If $(X, Y)$ were globally $\varepsilon$-regular
+in $E$ with $d_E(X, Y) \ge \varepsilon$ and $\min(|X|, |Y|) > M_*$, then any
+nonempty $A \subseteq X$, $B \subseteq Y$ with $|A| \ge \varepsilon' |X|$ and
+$|B| \ge \varepsilon' |Y|$ would obey $|A|, |B| > \varepsilon' M_* =
+\varepsilon n$, forcing $|d_E(A, B) - d_E(X, Y)| < \varepsilon$ and
+$d_E(A, B) > 0$; thus $(X, Y)$ would be $\varepsilon'$-hole-free, contradicting
+$\min(|X|, |Y|) \le M_*$.
+
+(3) Fix $K > 1/2$ and $0 < \delta < K - 1/2$, and set
+$K' = 1/2 + \delta \in (1/2, K)$. Apply Theorem~\ref{thm:maj}(2b) with exponent
+$K'$ and parameters $\kappa = 1$, $A = 0$, and $B = K - K' > 0$ to obtain
+$N_3 \ge 16$ such that for every $n \ge N_3$ ($t = \log n > 1$), writing
+$\varepsilon = t^{-K}$ and $\varepsilon' = t^{-K'}$, we have
+$0 < \varepsilon \le \varepsilon' < 1/2$ and a graph $E$ with $d(E) \ge 1/2$ in
+which every relatively $\varepsilon'$-regular pair satisfies
+$\min(|X|, |Y|) < n / t^{K - K'} = \varepsilon n (\log n)^{1/2 + \delta}$. Any
+globally $\varepsilon$-regular pair $(X, Y)$ with
+$|X|, |Y| \ge \varepsilon n t^{K'}$ is relatively $\varepsilon'$-regular
+(since $|A| \ge \varepsilon' |X|$ implies $|A| \ge \varepsilon n$, and
+$\varepsilon \le \varepsilon'$), giving a contradiction.
+\end{proof}
+
+\section{Formal verification in Lean 4}\label{sec:lean}
+
+All definitions, auxiliary lemmas, and main theorems of this paper are
+formalized and machine-checked in Lean~4 (\texttt{Mathoverflow435527.lean},
+$7{,}437$ lines), importing from Mathlib only the two real-logarithm modules
+\texttt{Mathlib.\allowbreak Analysis.\allowbreak SpecialFunctions.\allowbreak
+Log.\allowbreak Base} and \texttt{Log.\allowbreak Deriv} under the same
+prefix. Every exported theorem contains zero unproved
+assumptions, uses no reflection tactics or heartbeat overrides, and depends
+solely on the three standard axioms \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean}
+records the correspondence between Sections~\ref{sec:intro}--\ref{sec:global}
+and the public declarations in namespace \texttt{Mathoverflow435527}.
+
+\begin{table}[ht]
+\centering
+\caption{Correspondence between the paper and verified declarations in
+\texttt{Mathoverflow435527.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper item & Declaration in \texttt{Mathoverflow435527} & Line \\
+\midrule
+$e_E(X, Y)$, $d_E(X, Y)$, $d(E)$ &
+  \leandecl{edgeCount}, \leandecl{edgeDensity}, \leandecl{graphDensity} &
+  62 \\
+Relative $\varepsilon$-regularity &
+  \leandecl{IsEpsRegular} & 77 \\
+$(\varepsilon, \sigma)$-density and $\varepsilon$-holes &
+  \leandecl{IsEpsSigmaDense}, \leandecl{HasEpsHole}, \leandecl{IsHoleFree} &
+  87 \\
+Global $\varepsilon$-regularity &
+  \leandecl{IsGlobalEpsRegular} & 109 \\
+Thresholds $\fdense, \freg, \fany$ &
+  \leandecl{fDense}, \leandecl{fReg}, \leandecl{fAny} & 119 \\
+Theorem~\ref{thm:main} (unrestricted) &
+  \leandecl{mathoverflow\lu 435527} & 7203 \\
+Theorem~\ref{thm:main} (density-retaining) &
+  \leandecl{mathoverflow\lu 435527\lu density\lu preserving} & 7229 \\
+Theorem~\ref{thm:phase}(1) ($G_{\mathrm{PIM}}$ upper bound) &
+  \leandecl{exists\lu dense\lu no\lu large\lu holeFree} & 2913 \\
+Theorem~\ref{thm:phase}(2a) (Zarankiewicz) &
+  \leandecl{exists\lu complete\lu bipartite\lu zarankiewicz} & 3282 \\
+Theorem~\ref{thm:phase}(2b) (one-sided peeling) &
+  \leandecl{exists\lu large\lu epsDense\lu pair} & 4463 \\
+Theorem~\ref{thm:phase}(2c) (two-sided peeling) &
+  \leandecl{exists\lu large\lu epsRegular\lu pair} & 4655 \\
+Theorem~\ref{thm:phase}(3) (phase transition) &
+  \leandecl{fDense\lu and\lu fReg\lu phase\lu transition} & 4840 \\
+Theorem~\ref{thm:poly} (critical $A_* = 1/\alpha$) &
+  \leandecl{polynomial\lu regime\lu critical\lu exponent} & 4999 \\
+Theorem~\ref{thm:maj}(1) ($G_{\mathrm{MAJ}}$ obstruction) &
+  \leandecl{exists\lu dense\lu no\lu large\lu epsRegular\lu any\lu density} &
+  6342 \\
+Theorem~\ref{thm:maj}(2) (polylog $K > 1/2$) &
+  \leandecl{polylog\lu regime\lu unrestricted\lu superpolylog} & 7030 \\
+Theorem~\ref{thm:global} (global dichotomy) &
+  \leandecl{globalEpsRegular\lu dichotomy} & 7259 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+One natural quantitative problem left open by Theorem~\ref{thm:maj} is the
+sharp asymptotic order of $\fany(n, \varepsilon, 1/2)$ in the sub-logarithmic
+regime $\varepsilon = (\log n)^{-K}$ ($K > 1$) and $\varepsilon = n^{-\alpha}$
+($\alpha \in (0, 1)$), between the Zarankiewicz lower bound $\Omega(\log n)$
+and the majority-of-addressing upper bound
+$n \exp(-c \sqrt{\log n / \log \log n})$, as well as in the window
+$\varepsilon = (\log n)^{-K}$ for $0 < K \le 1/2$.
+
+\begin{thebibliography}{99}
+
+\bibitem{AFN07}
+N. Alon, E. Fischer, and I. Newman, \emph{Efficient testing of bipartite graphs
+for forbidden induced subgraphs}, SIAM J. Comput. \textbf{37} (2007), no.~3,
+959--976, \texttt{doi:10.1137/050627915}.
+
+\bibitem{CF12}
+D. Conlon and J. Fox, \emph{Bounds for graph regularity and removal lemmas},
+Geom. Funct. Anal. \textbf{22} (2012), no.~5, 1191--1256,
+\texttt{doi:10.1007/s00039-012-0171-x}.
+
+\bibitem{Csa26}
+B. Csaba, \emph{Decomposition of degree-regular graphs into quasi-random pairs
+without the Regularity lemma}, preprint (2026), \texttt{arXiv:2605.24940}.
+
+\bibitem{FL17}
+J. Fox and L. M. Lov\'asz, \emph{A tight lower bound for Szemer\'edi's
+regularity lemma}, Combinatorica \textbf{37} (2017), no.~5, 911--951,
+\texttt{doi:10.1007/s00493-016-3274-4}.
+
+\bibitem{FK99}
+A. Frieze and R. Kannan, \emph{Quick approximation to matrices and
+applications}, Combinatorica \textbf{19} (1999), no.~2, 175--220,
+\texttt{doi:10.1007/s004930050052}.
+
+\bibitem{Gow97}
+W. T. Gowers, \emph{Lower bounds of tower type for Szemer\'edi's uniformity
+lemma}, Geom. Funct. Anal. \textbf{7} (1997), no.~2, 322--337,
+\texttt{doi:10.1007/PL00001621}.
+
+\bibitem{Hoe63}
+W. Hoeffding, \emph{Probability inequalities for sums of bounded random
+variables}, J. Amer. Statist. Assoc. \textbf{58} (1963), no.~301, 13--30,
+\texttt{doi:10.1080/01621459.1963.10500830}.
+
+\bibitem{KST54}
+T. K\H{o}v\'ari, V. T. S\'os, and P. Tur\'an, \emph{On a problem of
+K.~Zarankiewicz}, Colloq. Math. \textbf{3} (1954), no.~1, 50--57,
+\texttt{doi:10.4064/cm-3-1-50-57}.
+
+\bibitem{MS14}
+M. Malliaris and S. Shelah, \emph{Regularity lemmas for stable graphs}, Trans.
+Amer. Math. Soc. \textbf{366} (2014), no.~3, 1551--1585,
+\texttt{doi:10.1090/S0002-9947-2013-05820-5}.
+
+\bibitem{McD89}
+C. McDiarmid, \emph{On the method of bounded differences}, in \emph{Surveys in
+Combinatorics, 1989} (J.~Siemons, ed.), London Math. Soc. Lecture Note Ser.,
+vol.~141, Cambridge Univ. Press, Cambridge, 1989, pp.~148--188,
+\texttt{doi:10.1017/CBO9781107359949.008}.
+
+\bibitem{Mei22}
+O. Meir, \emph{A variant of the regularity lemma that depends on the number of
+vertices}, MathOverflow question 435527 (asked November 29, 2022),
+\url{https://mathoverflow.net/questions/435527}.
+
+\bibitem{MS16}
+G. Moshkovitz and A. Shapira, \emph{A short proof of Gowers' lower bound for
+the regularity lemma}, Combinatorica \textbf{36} (2016), no.~2, 187--194,
+\texttt{doi:10.1007/s00493-014-3166-4}.
+
+\bibitem{PRR02}
+Y. Peng, V. R\"odl, and A. Ruci\'nski, \emph{Holes in graphs}, Electron. J.
+Combin. \textbf{9} (2002), no.~1, Research Paper~1, 18~pp.,
+\texttt{doi:10.37236/1618}.
+
+\bibitem{Sze78}
+E. Szemer\'edi, \emph{Regular partitions of graphs}, in \emph{Probl\`emes
+combinatoires et th\'eorie des graphes} (Colloq. Internat. CNRS, Univ. Orsay,
+Orsay, 1976), Colloq. Internat. CNRS, vol.~260, CNRS, Paris, 1978,
+pp.~399--401.
+
+\end{thebibliography}
+
+\end{document}
